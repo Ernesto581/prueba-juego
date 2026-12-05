@@ -125,7 +125,7 @@ function marcas(){for(var n in MIS){var m=mis(n),h=E.find(function(e){return e.k
 function diario(){var h='';for(var n in MIS){var m=mis(n),Q=MIS[n];
   h+='<b>'+n+'</b><br><span class=s>'+(m.p>=3?'Completada':m.e==0?'Parte '+(m.p+1)+'/3: habla con '+n:m.e==1?Q.pasos[m.p][0]+' ('+(m.p+1)+'/3): ve a '+Q.lugar:Q.pasos[m.p][0]+': vuelve con '+n)+'</span><br>'}
  ventana('Misiones',h,'<button onclick="hide()">Cerrar</button>')}
-(function(){var b=document.createElement('button');b.textContent='Misiones';b.onclick=function(){if(!ov())diario()};b.style.cssText='position:absolute;right:8px;top:74px';document.body.insertBefore(b,$('ov'))})();
+(function(){var b=document.createElement('button');b.textContent='Misiones';b.onclick=function(){if(!ov())diario()};b.className='juego';b.style.cssText='position:absolute;right:8px;top:74px';document.body.insertBefore(b,$('ov'))})();
 /* flecha amarilla hacia cada destino o entrega que quede fuera de la pantalla */
 function flechas(){for(var n in MIS){var m=mis(n);if(m.p>=3||!m.e)continue;
  var d=m.e==1?MIS[n]:NPC.find(function(p){return p.n==n}),s=sp(d.x,d.y);
@@ -325,6 +325,8 @@ function deslizar(e,dt){var dx=e.x-e.fx,dy=e.y-e.fy,d=Math.hypot(dx,dy);if(!d)re
  var remoto=e.k=='pl',v=(e.k=='en'?VEL_EN:remoto?VEL_REMOTO:3)*dt/1000;
  if(d>(remoto?8:3)||d<=v){e.fx=e.x;e.fy=e.y}else{e.fx+=dx/d*v;e.fy+=dy/d*v}}
 function tick(t){
+ /* nothing is simulated or drawn until the player is logged in (nube.js sets listo) */
+ if(!listo){requestAnimationFrame(tick);return}
  medir(t);
  var dt=ultT?Math.min(100,t-ultT):16;ultT=t;
  if(!cb){upd(t);if(!cb)enemigos(t)}

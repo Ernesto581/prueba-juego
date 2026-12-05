@@ -2,7 +2,7 @@
 
 RPG social isométrico para el navegador (móvil primero), ambientado en un pueblo cubano. Exploras el monte, peleas por turnos contra criaturas del folclor, haces misiones para la gente del pueblo y convives con otros jugadores, que pueden ser tus aliados o robarte la bolsa.
 
-> Estado: **prototipo jugable en línea**. Para jugar hace falta una cuenta (correo verificado o Google). La partida vive en el servidor (Supabase) y en el pueblo solo aparecen jugadores reales; los NPC siguen siendo del juego.
+> Estado: **prototipo jugable en línea**. Para jugar hace falta una cuenta con correo verificado; el mundo no se muestra hasta entrar. La partida vive en el servidor (Supabase) y en el pueblo solo aparecen jugadores reales; los NPC siguen siendo del juego.
 
 ## Cómo jugarlo
 
@@ -13,7 +13,7 @@ python -m http.server 8000
 # abre http://localhost:8000
 ```
 
-No lo abras con doble clic (`file://`): el login con Google y los enlaces de verificación necesitan una URL `http(s)`. Esa URL debe estar en **Authentication → URL Configuration** de Supabase.
+No lo abras con doble clic (`file://`): los enlaces de verificación necesitan una URL `http(s)`. Solo hay login con correo: Google Cloud no deja crear credenciales desde Cuba. Esa URL debe estar en **Authentication → URL Configuration** de Supabase.
 
 ## Servidor y seguridad (Supabase)
 
@@ -88,7 +88,8 @@ Cada archivo tiene un responsable y un comentario de cabecera con sus puntos de 
 | `mundo.js` | Persona 1 | Mapa, dibujo isométrico, cámara, caminar (A*), interiores, NPC, misiones en cadena, día y noche. |
 | `combate.js` | Persona 2 | Enemigos, combate por turnos, botín, progresión, edificios. |
 | `red.js` | Persona 3 | Menú de jugadores reales: saludar y robar. |
-| `nube.js` | compartido | Cuentas (correo con verificación y Google), guardado en el servidor y jugadores en tiempo real. |
+| `nube.js` | compartido | Pantalla de entrada y cuentas (correo con verificación), guardado en el servidor y jugadores en tiempo real. |
+| `assets/fonts/` | — | Abril Fatface (título), servida desde el propio proyecto. |
 | `recompensa.js` | compartido | Recompensa diaria y racha (`g.dr`). |
 
 Al publicar cambios, sube el `?v=` de los `<script>` en `index.html` para que los navegadores no usen la versión vieja en caché.

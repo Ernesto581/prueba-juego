@@ -11,72 +11,90 @@
 var SB_URL='https://axgkwkrqegtbzqzkjnhy.supabase.co',SB_KEY='sb_publishable_mRp_lIkNP2DrUvWZU-2tyQ_2geJ5sFD';
 var sb=null,yoId=null,canal=null,online=false,listo=false,baseGold=0,baseBank=0,enVuelo=null,pendiente=false,tNube=0,ultimoTrack='',perfiles={};
 function aqui(){return location.origin+location.pathname}
+/* the "verify" and "reset password" links come back with tokens in the URL; clean it once read */
+addEventListener('load',function(){if(/access_token|error_description|type=/.test(location.hash))setTimeout(function(){history.replaceState(null,'',aqui())},1500)})
 
-/* ---------- CUENTA ---------- */
+/* ---------- CUENTA (solo correo con verificacion) ---------- */
 function nubeIni(){
- if(!window.supabase||!supabase.createClient)return pantalla('<h3>Sin conexión</h3>No se pudo conectar con el servidor. Revisa tu internet.<div class=g><button onclick="location.reload()">Reintentar</button></div>');
+ if(!window.supabase||!supabase.createClient)return pantalla('<h2>Sin conexión</h2><p>No pudimos conectar con el servidor. Revisa tu internet y vuelve a intentarlo.</p><button class=primario onclick="location.reload()">Reintentar</button>');
  sb=supabase.createClient(SB_URL,SB_KEY);
  sb.auth.onAuthStateChange(function(ev,s){
   if(ev=='PASSWORD_RECOVERY')return setTimeout(nuevaClave,0);
   if(ev=='SIGNED_OUT')return location.reload();
   /* auth callbacks must not await other supabase calls directly */
   if(s&&!yoId)setTimeout(function(){entrarCon(s)},0);
-  else if(!s&&ev=='INITIAL_SESSION')pantallaLogin()})}
-function pantalla(h){show('<div id=auth>'+h+'</div>')}
-function campo(id,tipo,ph,ac){return'<input id='+id+' type='+tipo+' placeholder="'+ph+'" autocomplete='+ac+'>'}
-function pantallaLogin(m,crear){
- pantalla('<h3>Mogote</h3><div class=s>'+(crear?'Crea tu cuenta para guardar tu progreso y jugar con otros.':'Entra con tu cuenta para jugar.')+'</div>'+
-  (m?'<div class=aviso>'+m+'</div>':'')+
-  '<button class=google onclick="conGoogle()">Continuar con Google</button>'+
-  '<div class=s style="text-align:center;margin:6px 0">o con tu correo</div>'+
-  campo('em','email','Correo','email')+campo('pw','password','Contraseña (mínimo 8)',crear?'new-password':'current-password')+
-  (crear?campo('pw2','password','Repite la contraseña','new-password'):'')+
-  '<div class=g><button onclick="'+(crear?'registrar()':'entrar()')+'">'+(crear?'Crear cuenta':'Entrar')+'</button><button onclick="pantallaLogin(null,'+!crear+')">'+(crear?'Ya tengo cuenta':'Crear cuenta')+'</button></div>'+
-  (crear?'':'<button class=link onclick="olvide()">Olvidé mi contraseña</button>'))}
+  else if(!s&&ev=='INITIAL_SESSION')pantallaLogin(/error_description|error=/.test(location.hash)?'Ese enlace ya se usó o caducó. Entra con tu correo o pide uno nuevo.':null)})}
+/* the login screen covers everything and the world stays hidden (body.fuera) until empezar() */
+function pantalla(h){document.body.classList.add('fuera');$('login').hidden=false;$('auth').innerHTML=h;
+ var f=$('auth').querySelector('input');if(f&&matchMedia('(pointer:fine)').matches)f.focus()}
+var correo='',modoCrear=false;
+function aviso(m,ok){return m?'<div class="aviso'+(ok?' ok':'')+'" role="alert">'+m+'</div>':''}
+function campo(id,tipo,etq,ac,extra){return'<label for='+id+'>'+etq+'</label><input id='+id+' name='+id+' type='+tipo+' autocomplete='+ac+(extra||'')+'>'}
+function pantallaLogin(m,crear,ok){if(crear!=null)modoCrear=crear;var c=modoCrear;
+ pantalla('<div class=pestanas role=tablist><button type=button role=tab aria-selected='+!c+' onclick="pantallaLogin(null,false)">Entrar</button><button type=button role=tab aria-selected='+c+' onclick="pantallaLogin(null,true)">Crear cuenta</button></div>'+
+  aviso(m,ok)+
+  '<form onsubmit="'+(c?'registrar()':'entrar()')+';return false" novalidate>'+
+  campo('em','email','Correo','email',' inputmode=email required')+
+  campo('pw','password','Contraseña',c?'new-password':'current-password',' minlength=8 required')+
+  (c?'<div class=ayuda>Mínimo 8 caracteres.</div>'+campo('pw2','password','Repite la contraseña','new-password',' minlength=8 required'):'')+
+  '<button class=primario id=enviar>'+(c?'Crear cuenta':'Entrar')+'</button></form>'+
+  (c?'<p class=ayuda style="margin:12px 0 0;text-align:center">Te enviaremos un correo para verificar tu cuenta.</p>':'<button type=button class=enlace onclick="olvide()">Olvidé mi contraseña</button>'));
+ $('em').value=correo}
 function val(id){var e=$(id);return e?e.value.trim():''}
-function conGoogle(){sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:aqui()}}).then(function(r){if(r.error)pantallaLogin(errorTxt(r.error))})}
-function registrar(){var em=val('em'),pw=$('pw').value,pw2=$('pw2').value;
- if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return pantallaLogin('Escribe un correo válido.',true);
- if(pw.length<8)return pantallaLogin('La contraseña necesita al menos 8 caracteres.',true);
- if(pw!=pw2)return pantallaLogin('Las contraseñas no coinciden.',true);
+/* disables the submit button while a request is in flight */
+function ocupado(txt){var b=$('enviar');if(b){b.disabled=true;b.textContent=txt}}
+function registrar(){var em=correo=val('em'),pw=$('pw').value,pw2=$('pw2').value;
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return pantallaLogin('Escribe un correo válido, por ejemplo nombre@gmail.com.');
+ if(pw.length<8)return pantallaLogin('La contraseña necesita al menos 8 caracteres.');
+ if(pw!=pw2)return pantallaLogin('Las contraseñas no coinciden. Escríbelas de nuevo.');
+ ocupado('Creando cuenta…');
  sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:aqui()}}).then(function(r){
-  if(r.error)return pantallaLogin(errorTxt(r.error),true);
+  if(r.error)return pantallaLogin(errorTxt(r.error));
   /* with email confirmation on, there is no session until the link is opened */
-  if(!r.data.session)verifica(em)})}
-var correoPendiente='';
-function verifica(em){correoPendiente=em;pantalla('<h3>Verifica tu correo</h3>Te enviamos un enlace a <b>'+esc(em)+'</b>. Ábrelo para activar tu cuenta y vuelve aquí.<div class=s style="margin-top:6px">¿No llegó? Mira en spam o pide otro.</div><div class=g><button onclick="reenviar()">Reenviar correo</button><button onclick="pantallaLogin()">Ya lo verifiqué</button></div>')}
-function reenviar(){var em=correoPendiente;if(!em)return;sb.auth.resend({type:'signup',email:em,options:{emailRedirectTo:aqui()}}).then(function(r){say(r.error?errorTxt(r.error):'Correo reenviado.')})}
-function entrar(){var em=val('em'),pw=$('pw').value;if(!em||!pw)return pantallaLogin('Escribe tu correo y contraseña.');
+  if(!r.data.session)verifica()})}
+var SOBRE='<svg class=icono width=44 height=44 viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.6 stroke-linecap=round stroke-linejoin=round aria-hidden=true><rect x=3 y=5 width=18 height=14 rx=2 /><path d="m4 7 8 6 8-6"/></svg>';
+function verifica(m,ok){pantalla('<div class=centro>'+SOBRE+'<h2>Revisa tu correo</h2></div>'+aviso(m,ok)+
+ '<p>Te enviamos un enlace a <b>'+esc(correo)+'</b>. Ábrelo para activar tu cuenta; después vuelve aquí y entra.</p><p class=ayuda>¿No llega? Mira en la carpeta de spam o pide otro.</p>'+
+ '<button type=button class=primario onclick="pantallaLogin(null,false)">Ya lo verifiqué, entrar</button><button type=button class=secundario id=reenv onclick="reenviar()">Reenviar correo</button>')}
+function reenviar(){if(!correo)return;var b=$('reenv');if(b){b.disabled=true;b.textContent='Enviando…'}
+ sb.auth.resend({type:'signup',email:correo,options:{emailRedirectTo:aqui()}}).then(function(r){verifica(r.error?errorTxt(r.error):'Te enviamos otro correo.',!r.error)})}
+function entrar(){var em=correo=val('em'),pw=$('pw').value;if(!em||!pw)return pantallaLogin('Escribe tu correo y tu contraseña.');
+ ocupado('Entrando…');
  sb.auth.signInWithPassword({email:em,password:pw}).then(function(r){
-  if(r.error){if(/confirm/i.test(r.error.message))return verifica(em);pantallaLogin(errorTxt(r.error))}})}
-function olvide(){var em=val('em');if(!em)return pantallaLogin('Escribe tu correo y vuelve a tocar "Olvidé mi contraseña".');
- sb.auth.resetPasswordForEmail(em,{redirectTo:aqui()}).then(function(r){pantallaLogin(r.error?errorTxt(r.error):'Si la cuenta existe, te enviamos un enlace para cambiar la contraseña.')})}
-function nuevaClave(m){pantalla('<h3>Nueva contraseña</h3>'+(m?'<div class=aviso>'+m+'</div>':'')+campo('pw','password','Nueva contraseña (mínimo 8)','new-password')+'<div class=g><button onclick="guardarClave()">Guardar</button></div>')}
-function guardarClave(){var pw=$('pw').value;if(pw.length<8)return nuevaClave('Mínimo 8 caracteres.');
- sb.auth.updateUser({password:pw}).then(function(r){if(r.error)return nuevaClave(errorTxt(r.error));say('Contraseña cambiada.');if(yoId&&listo)hide()})}
+  if(r.error){if(/confirm/i.test(r.error.message))return verifica('Tu cuenta todavía no está verificada.');pantallaLogin(errorTxt(r.error))}})}
+function olvide(){var em=correo=val('em');if(!em)return pantallaLogin('Escribe tu correo arriba y vuelve a tocar «Olvidé mi contraseña».');
+ sb.auth.resetPasswordForEmail(em,{redirectTo:aqui()}).then(function(r){pantallaLogin(r.error?errorTxt(r.error):'Si existe una cuenta con ese correo, te enviamos un enlace para cambiar la contraseña.',null,!r.error)})}
+function nuevaClave(m){pantalla('<h2>Nueva contraseña</h2>'+aviso(m)+'<form onsubmit="guardarClave();return false" novalidate>'+campo('pw','password','Nueva contraseña','new-password',' minlength=8 required')+'<div class=ayuda>Mínimo 8 caracteres.</div><button class=primario id=enviar>Guardar contraseña</button></form>')}
+function guardarClave(){var pw=$('pw').value;if(pw.length<8)return nuevaClave('La contraseña necesita al menos 8 caracteres.');
+ ocupado('Guardando…');
+ sb.auth.updateUser({password:pw}).then(function(r){if(r.error)return nuevaClave(errorTxt(r.error));
+  if(listo){mostrarMundo();say('Contraseña cambiada.')}else if(yoId)entrarCon({user:{id:yoId}})})}
 function salirCuenta(){sb.auth.signOut()}
+function mostrarMundo(){$('login').hidden=true;document.body.classList.remove('fuera')}
 function errorTxt(e){var m=(e&&e.message)||String(e);
  if(/Invalid login/i.test(m))return'Correo o contraseña incorrectos.';
- if(/already registered/i.test(m))return'Ya existe una cuenta con ese correo.';
- if(/provider is not enabled|Unsupported provider/i.test(m))return'El acceso con Google todavía no está activado.';
- if(/rate limit|too many/i.test(m))return'Demasiados intentos. Espera unos minutos.';
- if(/password/i.test(m))return'Contraseña no válida: usa al menos 8 caracteres.';
- if(/name_taken/.test(m))return'Ese nombre ya está en uso.';
+ if(/already registered/i.test(m))return'Ya existe una cuenta con ese correo. Entra con ella.';
+ if(/rate limit|too many/i.test(m))return'Demasiados intentos. Espera unos minutos y vuelve a probar.';
+ if(/password/i.test(m))return'Esa contraseña no sirve: usa al menos 8 caracteres.';
+ if(/name_taken/.test(m))return'Ese nombre ya lo tiene otra persona. Prueba con otro.';
  if(/invalid_name/.test(m))return'El nombre debe tener de 2 a 16 letras, números o espacios.';
- return'Error: '+esc(m)}
+ if(/fetch|network/i.test(m))return'No hay conexión con el servidor. Revisa tu internet.';
+ return'Algo salió mal: '+esc(m)}
 
 /* ---------- PARTIDA EN EL SERVIDOR ---------- */
 function entrarCon(s){yoId=s.user.id;
  sb.rpc('my_game').then(function(r){if(r.error)throw r.error;if(r.data)return empezar(r.data);pantallaNombre()})
- .catch(function(e){pantalla('<h3>Error</h3>'+errorTxt(e)+'<div class=g><button onclick="location.reload()">Reintentar</button></div>')})}
-function pantallaNombre(m){pantalla('<h3>Tu personaje</h3><div class=s>Así te verán los demás en el pueblo. Elige bien, es único.</div>'+(m?'<div class=aviso>'+m+'</div>':'')+campo('nm','text','Nombre (2 a 16)','nickname')+'<div class=g><button onclick="crearPj()">Empezar</button><button onclick="salirCuenta()">Salir</button></div>')}
+ .catch(function(e){pantalla('<h2>No pudimos cargar tu partida</h2>'+aviso(errorTxt(e))+'<button class=primario onclick="location.reload()">Reintentar</button><button class=secundario onclick="salirCuenta()">Cerrar sesión</button>')})}
+function pantallaNombre(m){pantalla('<h2>Ponle nombre a tu personaje</h2><p>Así te verán los demás en el pueblo. Es único y no se puede cambiar después.</p>'+aviso(m)+
+ '<form onsubmit="crearPj();return false" novalidate>'+campo('nm','text','Nombre','nickname',' maxlength=16 required autocapitalize=words')+'<div class=ayuda>De 2 a 16 letras, números o espacios.</div><button class=primario id=enviar>Empezar a jugar</button></form><button type=button class=enlace onclick="salirCuenta()">Cerrar sesión</button>')}
 function crearPj(){var n=limpioNombre(val('nm'));if(!n)return pantallaNombre('El nombre debe tener de 2 a 16 letras, números o espacios.');
+ ocupado('Creando personaje…');
  sb.rpc('create_player',{p_name:n,p_color:g.c}).then(function(r){if(r.error)return pantallaNombre(errorTxt(r.error));empezar(r.data)})}
 /* the server copy is always the truth when entering */
 function adoptar(d){var data=d.data||{};g=completar(Object.assign(newG(),data));
  g.name=d.name;g.c=d.color;g.lv=d.lv;g.gold=d.gold;g.bank=d.bank;baseGold=d.gold;baseBank=d.bank;
  if(!ok(g.x,g.y)){g.x=7;g.y=7}hpMax();g.hp=Math.min(g.hp,g.mhp)}
-function empezar(d){adoptar(d);listo=true;hide();hud();unirse();
+function empezar(d){adoptar(d);listo=true;pf.x=g.x;pf.y=g.y;centrar();mostrarMundo();hud();unirse();
  if(!g.seen){g.seen=1;save();help()}else rdCheck()}
 function nubeGuardar(){if(!listo)return;clearTimeout(tNube);tNube=setTimeout(subir,1500)}
 /* one request in flight at a time; gold earned while it travels is kept on top of the new base */
