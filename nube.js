@@ -70,7 +70,8 @@ function guardarClave(){var pw=$('pw').value;if(pw.length<8)return nuevaClave('L
  sb.auth.updateUser({password:pw}).then(function(r){if(r.error)return nuevaClave(errorTxt(r.error));
   if(listo){mostrarMundo();say('Contraseña cambiada.')}else if(yoId)entrarCon({user:{id:yoId}})})}
 function salirCuenta(){sb.auth.signOut()}
-function mostrarMundo(){$('login').hidden=true;document.body.classList.remove('fuera')}
+/* the login markup is emptied so its ids (#auth, #prev...) never clash with the in-game appearance editor */
+function mostrarMundo(){$('login').hidden=true;$('auth').innerHTML='';document.body.classList.remove('fuera')}
 function errorTxt(e){var m=(e&&e.message)||String(e);
  if(/Invalid login/i.test(m))return'Correo o contraseña incorrectos.';
  if(/already registered/i.test(m))return'Ya existe una cuenta con ese correo. Entra con ella.';
@@ -85,14 +86,19 @@ function errorTxt(e){var m=(e&&e.message)||String(e);
 function entrarCon(s){yoId=s.user.id;
  sb.rpc('my_game').then(function(r){if(r.error)throw r.error;if(r.data)return empezar(r.data);pantallaNombre()})
  .catch(function(e){pantalla('<h2>No pudimos cargar tu partida</h2>'+aviso(errorTxt(e))+'<button class=primario onclick="location.reload()">Reintentar</button><button class=secundario onclick="salirCuenta()">Cerrar sesión</button>')})}
-function pantallaNombre(m){pantalla('<h2>Ponle nombre a tu personaje</h2><p>Así te verán los demás en el pueblo. Es único y no se puede cambiar después.</p>'+aviso(m)+
- '<form onsubmit="crearPj();return false" novalidate>'+campo('nm','text','Nombre','nickname',' maxlength=16 required autocapitalize=words')+'<div class=ayuda>De 2 a 16 letras, números o espacios.</div><button class=primario id=enviar>Empezar a jugar</button></form><button type=button class=enlace onclick="salirCuenta()">Cerrar sesión</button>')}
+/* character creator: look first, then the name. The chosen look survives an error re-render (lookEdit) */
+var nombrePj='';
+function pantallaNombre(m){pantalla('<h2>Crea tu personaje</h2><p>Así te verán los demás en el pueblo.</p>'+aviso(m)+htmlCreador()+
+ '<form onsubmit="crearPj();return false" novalidate>'+campo('nm','text','Nombre','nickname',' maxlength=16 required autocapitalize=words')+'<div class=ayuda>De 2 a 16 letras, números o espacios. Es único y no se puede cambiar.</div><button class=primario id=enviar>Empezar a jugar</button></form><button type=button class=enlace onclick="salirCuenta()">Cerrar sesión</button>');
+ $('nm').value=nombrePj;$('nm').oninput=function(){nombrePj=this.value};
+ /* the creator is the first thing to look at, so do not pop the keyboard over it */
+ $('nm').blur();requestAnimationFrame(animarPrevia)}
 function crearPj(){var n=limpioNombre(val('nm'));if(!n)return pantallaNombre('El nombre debe tener de 2 a 16 letras, números o espacios.');
  ocupado('Creando personaje…');
- sb.rpc('create_player',{p_name:n,p_color:g.c}).then(function(r){if(r.error)return pantallaNombre(errorTxt(r.error));empezar(r.data)})}
+ sb.rpc('create_player',{p_name:n,p_color:LOOK.camisa[lookEdit.camisa],p_look:lookEdit}).then(function(r){if(r.error)return pantallaNombre(errorTxt(r.error));empezar(r.data)})}
 /* the server copy is always the truth when entering */
 function adoptar(d){var data=d.data||{};g=completar(Object.assign(newG(),data));
- g.name=d.name;g.c=d.color;g.lv=d.lv;g.gold=d.gold;g.bank=d.bank;baseGold=d.gold;baseBank=d.bank;
+ g.name=d.name;g.c=d.color;g.look=d.look||{};g.lv=d.lv;g.gold=d.gold;g.bank=d.bank;baseGold=d.gold;baseBank=d.bank;
  if(!ok(g.x,g.y)){g.x=7;g.y=7}hpMax();g.hp=Math.min(g.hp,g.mhp)}
 function empezar(d){adoptar(d);listo=true;pf.x=g.x;pf.y=g.y;centrar();mostrarMundo();hud();unirse();
  if(!g.seen){g.seen=1;save();help()}else rdCheck()}
@@ -181,9 +187,9 @@ setInterval(reportar,300);
 /* name, color and level come from the players table (server truth), never from presence */
 var pidiendo=false;
 function cargarPerfiles(ids){if(pidiendo||!ids.length)return;pidiendo=true;
- sb.from('players').select('user_id,name,color,lv').in('user_id',ids).then(function(r){pidiendo=false;
+ sb.from('players').select('user_id,name,color,lv,look').in('user_id',ids).then(function(r){pidiendo=false;
   if(r.error)return console.warn('No se pudieron leer los perfiles:',r.error.message);
-  (r.data||[]).forEach(function(p){perfiles[p.user_id]={id:p.user_id,n:p.name,c:p.color,lv:p.lv,t:Date.now()}});sincronizar()},
+  (r.data||[]).forEach(function(p){perfiles[p.user_id]={id:p.user_id,n:p.name,c:p.color,lv:p.lv,look:p.look&&Object.keys(p.look).length?lookLimpio(p.look):null,t:Date.now()}});sincronizar()},
   function(err){pidiendo=false;console.warn('No se pudieron leer los perfiles:',err)})}
 function sincronizar(){if(!canal)return;var st=canal.presenceState(),vistos={},faltan=[],EX=afuera();
  for(var id in st){if(id==yoId)continue;var m=st[id][0];

@@ -21,7 +21,9 @@ El cliente **no escribe ninguna tabla**. Solo llama funciones del servidor que v
 
 | Función | Qué hace y qué protege |
 |---|---|
-| `create_player(nombre, color)` | Crea el personaje. El nombre es único (sin distinguir mayúsculas) y solo admite letras, números y espacios. |
+| `create_player(nombre, color, look)` | Crea el personaje. El nombre es único (sin distinguir mayúsculas) y solo admite letras, números y espacios. La apariencia pasa por `clean_look()`, que solo conserva claves conocidas con valores en rango. |
+| `set_look(look)` | Cambia la apariencia (gratis, desde la Mochila), con la misma validación. |
+| `send_chat(texto)` | Chat local: hasta 120 caracteres, 1 mensaje por segundo y 20 por minuto; el servidor firma quién lo envía. |
 | `my_game()` | Devuelve la partida guardada. Al entrar, la copia del servidor siempre manda. |
 | `save_game(datos, base_oro, base_banco)` | El oro y el banco se aplican como **diferencia** desde la última base recibida, así un robo hecho en el servidor nunca se pisa. El oro crece como mucho `(4 + nivel)` por segundo desde el último guardado (con un tope), y el nivel sube como mucho uno cada 20 s. No se puede sacar del banco más de lo que hay. Atributos, talentos, equipo, vida o energía imposibles rechazan el guardado, y el cliente recarga la copia del servidor. La infamia baja como mucho 1 por minuto. |
 | `rob_player(víctima)` | El robo se resuelve en el servidor: 30 s entre robos, a 3 casillas como máximo (según la posición guardada), la víctima queda protegida 2 minutos y la probabilidad la tira el servidor. La víctima se entera en su siguiente guardado. |
