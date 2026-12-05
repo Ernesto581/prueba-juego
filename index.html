@@ -18,23 +18,25 @@ button:active{background:#2a7a6b}
 .bar{height:8px;background:#0006;border-radius:4px;overflow:hidden;margin:3px 0 8px}.bar i{display:block;height:100%}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 h3{font-size:17px;margin-bottom:6px}.s{font-size:12px;opacity:.75}
+input{display:block;width:100%;margin:6px 0;padding:10px;border-radius:8px;border:1px solid #5fb8a0;background:#0b2b2e;color:#f4efe0;font:inherit;user-select:text;-webkit-user-select:text}
+.aviso{color:#ffb02e;margin:6px 0}
+button.google{width:100%;margin:10px 0 4px;background:#fff;color:#222;border-color:#ddd;font-weight:600}
+button.link{background:none;border:none;color:#9fd8c8;padding:8px 0 0;text-decoration:underline}
 </style></head><body>
 <canvas id="c"></canvas><div id="hud"></div><div id="msg"><span></span></div>
 <div id="bar"><button onclick="rt(-1)">&#10226;</button><button onclick="zm(-.2)">&minus;</button><button onclick="zm(.2)">+</button><button onclick="rt(1)">&#10227;</button><button onclick="bag()">Mochila</button></div>
 <div id="ov"><div id="bx"></div></div>
 <!-- bump ?v= on every release so browsers drop cached scripts -->
-<!-- if the CDN is unreachable the game still runs offline (nube.js checks window.supabase) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="nucleo.js?v=4"></script>
-<script src="combate.js?v=4"></script>
-<script src="recompensa.js?v=4"></script>
-<script src="red.js?v=4"></script>
-<script src="mundo.js?v=4"></script>
-<script src="nube.js?v=4"></script>
+<script src="nucleo.js?v=5"></script>
+<script src="combate.js?v=5"></script>
+<script src="recompensa.js?v=5"></script>
+<script src="red.js?v=5"></script>
+<script src="mundo.js?v=5"></script>
+<script src="nube.js?v=5"></script>
 <script>
 load();gen();pf.x=g.x;pf.y=g.y;hud();
-/* first visit: help first, its button then offers the daily reward */
-if(!g.seen){g.seen=1;save();help()}else rdCheck();
+/* login first; nube.js empezar() then shows help (first visit) or the daily reward */
 nubeIni();
 requestAnimationFrame(tick);
 </script></body></html>

@@ -2,7 +2,7 @@
 
 RPG social isométrico para el navegador (móvil primero), ambientado en un pueblo cubano. Exploras el monte, peleas por turnos contra criaturas del folclor, haces misiones para la gente del pueblo y convives con otros jugadores, que pueden ser tus aliados o robarte la bolsa.
 
-> Estado: **prototipo jugable**. Los demás jugadores todavía son simulados y todo se guarda en `localStorage`.
+> Estado: **prototipo jugable en línea**. Para jugar hace falta una cuenta (correo verificado o Google). La partida vive en el servidor (Supabase) y en el pueblo solo aparecen jugadores reales; los NPC siguen siendo del juego.
 
 ## Cómo jugarlo
 
@@ -13,7 +13,25 @@ python -m http.server 8000
 # abre http://localhost:8000
 ```
 
-Abrir `index.html` con doble clic también funciona, pero algunos navegadores limitan `localStorage` en `file://`.
+No lo abras con doble clic (`file://`): el login con Google y los enlaces de verificación necesitan una URL `http(s)`. Esa URL debe estar en **Authentication → URL Configuration** de Supabase.
+
+## Servidor y seguridad (Supabase)
+
+El cliente **no escribe ninguna tabla**. Solo llama funciones del servidor que validan todo:
+
+| Función | Qué hace y qué protege |
+|---|---|
+| `create_player(nombre, color)` | Crea el personaje. El nombre es único (sin distinguir mayúsculas) y solo admite letras, números y espacios. |
+| `my_game()` | Devuelve la partida guardada. Al entrar, la copia del servidor siempre manda. |
+| `save_game(datos, base_oro, base_banco)` | El oro y el banco se aplican como **diferencia** desde la última base recibida, así un robo hecho en el servidor nunca se pisa. El oro crece como mucho `(4 + nivel)` por segundo desde el último guardado (con un tope), y el nivel sube como mucho uno cada 20 s. No se puede sacar del banco más de lo que hay. Atributos, talentos, equipo, vida o energía imposibles rechazan el guardado, y el cliente recarga la copia del servidor. La infamia baja como mucho 1 por minuto. |
+| `rob_player(víctima)` | El robo se resuelve en el servidor: 30 s entre robos, a 3 casillas como máximo (según la posición guardada), la víctima queda protegida 2 minutos y la probabilidad la tira el servidor. La víctima se entera en su siguiente guardado. |
+| `reset_game()` | Reinicia la partida del propio jugador. |
+
+- **RLS** activado en todas las tablas. Los jugadores solo pueden leer `user_id, name, color, lv` de los demás; el oro y la partida ajena no se ven. `robberies` no tiene políticas a propósito: solo la tocan las funciones.
+- **Realtime** usa el canal privado `pueblo`, al que solo entran usuarios logueados. La presencia lleva solo la posición; nombre, color y nivel se leen de la tabla, no de lo que manda cada cliente.
+- Todo texto de otros jugadores se escapa (`esc()`) antes de mostrarse.
+
+**Límites conocidos:** el combate y el botín se siguen calculando en el navegador. Los topes de arriba acotan cuánto puede ganar un tramposo, pero no lo impiden del todo; la protección completa pide mover el combate al servidor. La posición que se ve en tiempo real tampoco está verificada: es solo visual, y el robo usa la posición guardada en el servidor.
 
 **Controles:** toca el mapa para caminar; toca un enemigo, cofre, caña, puerta o persona para ir hasta allí y usarlo. Arrastra para mover la cámara. Con un toque, **Centrar** vuelve al personaje; con dos toques, la cámara lo sigue. Los botones de abajo giran la vista y hacen zoom.
 
@@ -69,14 +87,14 @@ Cada archivo tiene un responsable y un comentario de cabecera con sus puntos de 
 | `nucleo.js` | compartido | Estado del jugador (`g`), guardado, energía, HUD y ventanas. Avisar antes de tocarlo. |
 | `mundo.js` | Persona 1 | Mapa, dibujo isométrico, cámara, caminar (A*), interiores, NPC, misiones en cadena, día y noche. |
 | `combate.js` | Persona 2 | Enemigos, combate por turnos, botín, progresión, edificios. |
-| `red.js` | Persona 3 | Jugadores (hoy simulados), robo e infamia. Aquí entra el servidor. |
+| `red.js` | Persona 3 | Menú de jugadores reales: saludar y robar. |
+| `nube.js` | compartido | Cuentas (correo con verificación y Google), guardado en el servidor y jugadores en tiempo real. |
 | `recompensa.js` | compartido | Recompensa diaria y racha (`g.dr`). |
 
 Al publicar cambios, sube el `?v=` de los `<script>` en `index.html` para que los navegadores no usen la versión vieja en caché.
 
 ## Próximos pasos técnicos
 
-1. **Servidor**: presencia y posición de jugadores en tiempo real, para reemplazar `PL` en `red.js`. Supabase (Postgres + Realtime + Auth) encaja bien.
-2. **Guardado en la nube** de `g`, con `localStorage` como caché sin conexión.
-3. **Validar en el servidor** el oro, el botín y los robos, porque hoy todo se calcula en el cliente.
-4. **Rendimiento en móvil**: pintar el suelo estático en un canvas aparte y solo redibujar lo que se mueve.
+1. **Combate en el servidor** (Edge Function o funciones SQL), para que el botín y la XP dejen de calcularse en el cliente.
+2. **CAPTCHA** en el registro (Supabase admite hCaptcha y Turnstile), contra cuentas automáticas.
+3. **Rendimiento en móvil**: pintar el suelo estático en un canvas aparte y solo redibujar lo que se mueve.

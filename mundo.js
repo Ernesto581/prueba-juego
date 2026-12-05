@@ -39,7 +39,7 @@ var NPC=[
  {n:'Manisero',x:5,y:7,c:'#e8f0f0',d:['¡Maní, maní tostao!','Dicen que en el cañaveral se esconden cosas.']},
  {n:'Pescador',x:39,y:25,c:'#4a90c8',d:['El mar está sabroso hoy.','Al sur la costa es larga, no te pierdas.']}];
 var CUEVA={x:34,y:6};
-function hay(x,y){return PL.some(function(p){return p.x==x&&p.y==y})||NPC.some(function(p){return p.x==x&&p.y==y})}
+function hay(x,y){return NPC.some(function(p){return p.x==x&&p.y==y})}
 function set(x,y,t){M[y*N+x]=t}
 function gen(){
  for(var y=0;y<N;y++)for(var x=0;x<N;x++){
@@ -62,7 +62,6 @@ function gen(){
   for(var i=0;i<3;i++)for(var j=0;j<3;j++){set(b.x+i,b.y+j,4);BI[(b.y+j)*N+b.x+i]=b}
   set(b.d[0],b.d[1],5);E.push({k:'door',x:b.d[0],y:b.d[1],b:b})});
  set(CUEVA.x,CUEVA.y,10);E.push({k:'cueva',x:CUEVA.x,y:CUEVA.y});
- PL.forEach(function(p){E.push({k:'pl',x:p.x,y:p.y,fx:p.x,fy:p.y,id:p.id,p:p})});
  NPC.forEach(function(p){set(p.x,p.y,p.x<17?7:6);E.push({k:'npc',x:p.x,y:p.y,p:p,q:0})});
  /* una partida guardada no puede quedar dentro de algo sólido */
  if(!ok(g.x,g.y)){g.x=7;g.y=7}
@@ -319,11 +318,11 @@ function sprite(e,t){if(e.k=='cueva')return;
  else if(e.k=='me'){persona(x,y,g.c||'#f4f4f4',mv?t/80:0,'#e8d9a0');poly([x-5*z,y-45*z,x+5*z,y-45*z,x,y-39*z],'#ffd34d')}}
 /* entities glide toward their tile at constant speed (tiles per second), framerate independent.
    A fixed per-frame lerp made them dash and then freeze, which read as turn-based movement */
-var VEL_EN=1.4,VEL_PL=1.1,ultT=0;
+var VEL_EN=1.4,ultT=0;
 /* real players walk at the local walking speed (1 tile per 150 ms) and report their tile every 300 ms, hence the wider snap */
 var VEL_REMOTO=7;
 function deslizar(e,dt){var dx=e.x-e.fx,dy=e.y-e.fy,d=Math.hypot(dx,dy);if(!d)return;
- var remoto=e.k=='pl'&&e.p&&!e.p.sim,v=(e.k=='en'?VEL_EN:remoto?VEL_REMOTO:e.k=='pl'?VEL_PL:3)*dt/1000;
+ var remoto=e.k=='pl',v=(e.k=='en'?VEL_EN:remoto?VEL_REMOTO:3)*dt/1000;
  if(d>(remoto?8:3)||d<=v){e.fx=e.x;e.fy=e.y}else{e.fx+=dx/d*v;e.fy+=dy/d*v}}
 function tick(t){
  medir(t);
