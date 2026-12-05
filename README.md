@@ -23,6 +23,7 @@ El cliente **no escribe ninguna tabla**. Solo llama funciones del servidor que v
 |---|---|
 | `create_player(nombre, color, look)` | Crea el personaje. El nombre es único (sin distinguir mayúsculas) y solo admite letras, números y espacios. La apariencia pasa por `clean_look()`, que solo conserva claves conocidas con valores en rango. |
 | `set_look(look)` | Cambia la apariencia (gratis, desde la Mochila), con la misma validación. |
+| `buy_cosmetic(id)` | Compra en la tienda de ropa: precio del catálogo `cosmetics`, oro descontado en el servidor, no se compra dos veces y no se le vende a los buscados. |
 | `send_chat(texto)` | Chat local: hasta 120 caracteres, 1 mensaje por segundo y 20 por minuto; el servidor firma quién lo envía. |
 | `my_game()` | Devuelve la partida guardada. Al entrar, la copia del servidor siempre manda. |
 | `save_game(datos, base_oro, base_banco)` | El oro y el banco se aplican como **diferencia** desde la última base recibida, así un robo hecho en el servidor nunca se pisa. El oro crece como mucho `(4 + nivel)` por segundo desde el último guardado (con un tope), y el nivel sube como mucho uno cada 20 s. No se puede sacar del banco más de lo que hay. Atributos, talentos, equipo, vida o energía imposibles rechazan el guardado, y el cliente recarga la copia del servidor. La infamia baja como mucho 1 por minuto. |
@@ -52,15 +53,15 @@ El cliente **no escribe ninguna tabla**. Solo llama funciones del servidor que v
 Los mundos sociales retienen sobre todo por **identidad**, **pertenencia** y **algo que hacer cada día**. Estas ideas encajan con lo que ya existe:
 
 ### Identidad: tu personaje y tu casa
-- **Moda cosmética** separada del equipo: sombreros, guayaberas, pañuelos, bastones. El atuendo se ve sobre el `persona()` que ya existe, así que es lo primero que ven los demás.
+- ✅ **Moda cosmética** (tienda de ropa en el Mercado, compras validadas en el servidor) separada del equipo: sombreros, guayaberas, pañuelos, bastones. El atuendo se ve sobre el `persona()` que ya existe, así que es lo primero que ven los demás.
 - **Tu casa en el pueblo**: los interiores ya están; falta que el jugador compre una, la decore con muebles (ya hay 15 tipos) y abra la puerta a las visitas.
 - **Títulos y marcas visibles** sobre el nombre (ya hay títulos por enemigos derrotados): "Leyenda del Mogote", "Rey de la Taberna", "Buscado".
-- **Emotes** baratos de hacer: saludar, bailar son, jugar dominó, brindar.
+- ✅ **Gestos** (saludar, bailar, reír, aplaudir, sentarse, corazón) que ven todos. Ideas iniciales: saludar, bailar son, jugar dominó, brindar.
 
 ### Pertenencia: gente con quien estar
 - **Peñas** (clanes) con su local en el pueblo, cofre común y misiones de grupo.
 - **Lugares de reunión con algo que hacer**: dominó en la plaza, apuestas de gallos (sin dinero real), una pista de baile en la Taberna los fines de semana.
-- **Chat de proximidad**: burbujas sobre la cabeza de los que están cerca. Rápido de leer y crea encuentros casuales.
+- ✅ **Chat de proximidad**: burbujas sobre la cabeza de los que están cerca. Rápido de leer y crea encuentros casuales.
 - **Infamia como juego social**: los "buscados" aparecen en un cartel en la plaza, y cualquiera puede cobrar la recompensa en un duelo. Así robar es divertido y también arriesgado.
 
 ### Rutina: razones para volver

@@ -79,6 +79,31 @@ body.fuera #c,body.fuera #hud,body.fuera #bar,body.fuera #ov,body.fuera .juego{d
 #auth.enjuego .g .primario,#auth.enjuego .g .secundario{margin-top:8px}
 @media (max-width:360px){.creador{grid-template-columns:92px 1fr}#prev{width:84px;height:120px}}
 
+/* ---------- pantalla de carga: un farol del pueblo ---------- */
+.carga{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 4px 2px}
+.farol{width:78px;height:117px;margin-bottom:4px;overflow:visible}
+.farol .halo{transform-origin:32px 40px;animation:respira 2.4s ease-in-out infinite}
+.farol .llama{transform-origin:32px 46px;animation:titila .9s ease-in-out infinite alternate}
+@keyframes respira{0%,100%{opacity:.35;transform:scale(.92)}50%{opacity:.6;transform:scale(1.06)}}
+@keyframes titila{from{transform:scaleY(.9) translateX(-.4px)}to{transform:scaleY(1.08) translateX(.4px)}}
+.carga-txt{font:400 22px/1.15 "Abril Fatface",Georgia,serif;color:#f6e6c4;min-height:1.2em;margin:4px 0 12px;transition:opacity .35s}
+.soga{position:relative;width:100%;max-width:240px;height:6px;border-radius:6px;background:#0a1c1e;border:1px solid #24564a;overflow:hidden}
+.soga i{position:absolute;inset:0 auto 0 0;width:38%;border-radius:6px;background:linear-gradient(90deg,#a94f2c,#ffd34d);animation:corre 1.4s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes corre{from{transform:translateX(-100%)}to{transform:translateX(265%)}}
+.consejo{margin-top:14px;color:#cfe0d6;font-size:14px;line-height:1.45;max-width:32ch;min-height:2.9em;text-wrap:balance;transition:opacity .35s}
+.consejo b{color:#ffd34d;font-weight:600}
+@media (prefers-reduced-motion:reduce){.farol .halo,.farol .llama,.soga i{animation:none}.soga i{width:100%;opacity:.5}}
+
+/* ---------- gestos y tienda ---------- */
+#bgestos{position:absolute;right:8px;top:118px}
+#gestos{position:absolute;right:8px;top:162px;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(13,34,36,.95);border:1px solid #2f6b5c;border-radius:12px;padding:8px;box-shadow:0 10px 24px rgba(0,0,0,.4);z-index:6}
+#gestos[hidden]{display:none}
+#gestos button{padding:9px 10px;font-size:14px}
+.tienda{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
+.articulo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;background:#0f2826;border:1px solid #24564a;border-radius:10px}
+.articulo button{white-space:nowrap;background:#a94f2c;border-color:#c8663f;font-weight:600}
+.tuyo{font-size:13px;color:#7fe0a8;font-weight:600;white-space:nowrap}
+
 @media (max-width:430px){#bar{gap:4px;padding:6px}#bar button{padding:8px 8px;font-size:14px}}
 
 /* ---------- chat local ---------- */
@@ -96,6 +121,8 @@ body.fuera #c,body.fuera #hud,body.fuera #bar,body.fuera #ov,body.fuera .juego{d
 <div id="bar"><button onclick="rt(-1)" aria-label="Girar a la izquierda">&#10226;</button><button onclick="zm(-.2)" aria-label="Alejar">&minus;</button><button onclick="zm(.2)" aria-label="Acercar">+</button><button onclick="rt(1)" aria-label="Girar a la derecha">&#10227;</button><button onclick="bag()">Mochila</button><button onclick="$('chatf').hidden?abrirChat():cerrarChat()" aria-label="Abrir chat">Chat</button></div>
 <div id="chat" class="juego"><div id="chatlog" aria-live="polite"></div>
  <form id="chatf" hidden onsubmit="enviarChat();return false" autocomplete="off"><input id="chatin" maxlength="120" placeholder="Escribe a los que están cerca…" aria-label="Mensaje de chat" enterkeyhint="send"><button>Enviar</button></form></div>
+<button id="bgestos" class="juego" onclick="menuGestos()" aria-haspopup="true">Gestos</button>
+<div id="gestos" class="juego" hidden></div>
 <div id="ov"><div id="bx"></div></div>
 
 <div id="login">
@@ -127,17 +154,17 @@ body.fuera #c,body.fuera #hud,body.fuera #bar,body.fuera #ov,body.fuera .juego{d
  </svg>
  <h1 class="marca">Mogote</h1>
  <p class="lema">El pueblo, el monte y la cueva te esperan.</p>
- <main class="tarjeta"><div id="auth"></div></main>
+ <main class="tarjeta"><div id="auth"><div class="carga" role="status"><p class="carga-txt">Prendiendo los faroles…</p></div></div></main>
 </div>
 <!-- bump ?v= on every release so browsers drop cached scripts -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="nucleo.js?v=10"></script>
-<script src="combate.js?v=10"></script>
-<script src="recompensa.js?v=10"></script>
-<script src="red.js?v=10"></script>
-<script src="mundo.js?v=10"></script>
-<script src="apariencia.js?v=10"></script>
-<script src="nube.js?v=10"></script>
+<script src="nucleo.js?v=11"></script>
+<script src="combate.js?v=11"></script>
+<script src="recompensa.js?v=11"></script>
+<script src="red.js?v=11"></script>
+<script src="mundo.js?v=11"></script>
+<script src="apariencia.js?v=11"></script>
+<script src="nube.js?v=11"></script>
 <script>
 load();gen();pf.x=g.x;pf.y=g.y;hud();
 /* login first; nube.js empezar() reveals the world, then shows help (first visit) or the daily reward */

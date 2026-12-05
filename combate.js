@@ -178,7 +178,7 @@ function qdone(){var p=pr(),q=p.q;if(!q||q.c<q.m)return qmenu();p.q=null;p.qd++;
 function bld(n){
  if(n=='Mercado'){
   if(g.inf>=3)return show('<h3>Mercado</h3>Los mercaderes te dan la espalda: eres un buscado. Espera a que baje tu infamia.<div class=g><button onclick="hide()">Salir</button></div>');
-  return show('<h3>Mercado</h3>Café fuerte: +3 energía por '+cafeP()+' monedas.<div class=g><button onclick="cafe()">Comprar café</button><button onclick="hide()">Salir</button></div>');
+  return show('<h3>Mercado</h3>Café fuerte: +3 energía por '+cafeP()+' monedas.<br>Doña Rosa también vende ropa y accesorios.<div class=g><button onclick="cafe()">Comprar café</button><button onclick="tiendaRopa()">Ropa y accesorios</button><button onclick="hide()">Salir</button></div>');
  }
  if(n=='Banco')return show('<h3>Banco</h3>Bolsa: '+g.gold+'<br>Banco: '+g.bank+' (nadie puede robarlo)<div class=g><button onclick="g.bank+=g.gold;g.gold=0;save();bld(\'Banco\')">Depositar todo</button><button onclick="g.gold+=g.bank;g.bank=0;save();bld(\'Banco\')">Retirar todo</button><button onclick="hide()">Salir</button></div>');
  if(n=='Taberna')return show('<h3>Taberna</h3>Descansas y recuperas la vida completa, o miras el tablón de misiones.<div class=g><button onclick="g.hp=g.mhp;save();hide();say(\'Vida al máximo.\')">Descansar</button><button onclick="qmenu()">Misiones</button><button onclick="hide()">Salir</button></div>');

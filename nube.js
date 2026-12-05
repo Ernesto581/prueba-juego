@@ -18,6 +18,7 @@ addEventListener('load',function(){if(/access_token|error_description|type=/.tes
 function nubeIni(){
  if(!window.supabase||!supabase.createClient)return pantalla('<h2>Sin conexión</h2><p>No pudimos conectar con el servidor. Revisa tu internet y vuelve a intentarlo.</p><button class=primario onclick="location.reload()">Reintentar</button>');
  sb=supabase.createClient(SB_URL,SB_KEY);
+ pantallaCarga();
  sb.auth.onAuthStateChange(function(ev,s){
   if(ev=='PASSWORD_RECOVERY')return setTimeout(nuevaClave,0);
   if(ev=='SIGNED_OUT')return location.reload();
@@ -25,7 +26,23 @@ function nubeIni(){
   if(s&&!yoId)setTimeout(function(){entrarCon(s)},0);
   else if(!s&&ev=='INITIAL_SESSION')pantallaLogin(/error_description|error=/.test(location.hash)?'Ese enlace ya se usó o caducó. Entra con tu correo o pide uno nuevo.':null)})}
 /* the login screen covers everything and the world stays hidden (body.fuera) until empezar() */
-function pantalla(h){document.body.classList.add('fuera');$('login').hidden=false;$('auth').innerHTML=h;
+/* LOADING: a town lantern, rotating town lines and tips. Shown while the session resolves and the save loads */
+var FAROL='<svg class=farol viewBox="0 0 64 96" aria-hidden=true><circle class=halo cx=32 cy=40 r=30 fill="#ffcf7a" opacity=".4"/>'+
+ '<path d="M32 4v8" stroke="#081619" stroke-width="3" stroke-linecap="round"/><path d="M20 16h24l-3 6H23z" fill="#2a1c18"/>'+
+ '<path d="M22 22h20l3 30H19z" fill="#ffe3a3" stroke="#2a1c18" stroke-width="3" stroke-linejoin="round"/>'+
+ '<path class=llama d="M32 34c5 6 5 11 0 14-5-3-5-8 0-14z" fill="#ff9a3c"/><path d="M32 41c2 3 2 5 0 7-2-2-2-4 0-7z" fill="#fff1c4"/>'+
+ '<path d="M17 52h30l-4 6H21z" fill="#2a1c18"/><path d="M32 58v34" stroke="#081619" stroke-width="4" stroke-linecap="round"/></svg>';
+var FRASES=['Prendiendo los faroles…','Despertando al manisero…','Barriendo la plaza…','Buscando tu sombrero…','Abriendo el pueblo…'];
+var CONSEJOS=['Guarda el oro en el <b>Banco</b>: si caes, pierdes la mitad de la bolsa.','De noche salen <b>más bichos</b> del monte.',
+ 'Toca a otro jugador para <b>saludarlo</b>.','Doña Rosa vende <b>ropa y accesorios</b> en el Mercado.','Vuelve cada día: la <b>racha</b> trae mejores premios.',
+ 'Con <b>Gestos</b> puedes bailar, reír o sentarte en la plaza.','Escribe en el <b>Chat</b> para hablar con los que tienes cerca.'];
+var tCarga=0;
+function pantallaCarga(){clearInterval(tCarga);var i=0,c=Math.floor(Math.random()*CONSEJOS.length);
+ pantalla('<div class=carga role=status aria-live=polite>'+FAROL+'<p class=carga-txt id=ctxt>'+FRASES[0]+'</p><div class=soga><i></i></div><p class=consejo id=ccons>'+CONSEJOS[c]+'</p></div>');
+ tCarga=setInterval(function(){var a=$('ctxt'),b=$('ccons');if(!a){clearInterval(tCarga);return}
+  i++;a.style.opacity=0;setTimeout(function(){if(a)a.textContent=FRASES[i%FRASES.length];a.style.opacity=1},350);
+  if(i%3==0){c++;b.style.opacity=0;setTimeout(function(){if(b)b.innerHTML=CONSEJOS[c%CONSEJOS.length];b.style.opacity=1},350)}},1500)}
+function pantalla(h){if(h.indexOf('class=carga')<0)clearInterval(tCarga);document.body.classList.add('fuera');$('login').hidden=false;$('auth').innerHTML=h;
  var f=$('auth').querySelector('input');if(f&&matchMedia('(pointer:fine)').matches)f.focus()}
 var correo='',modoCrear=false;
 function aviso(m,ok){return m?'<div class="aviso'+(ok?' ok':'')+'" role="alert">'+m+'</div>':''}
@@ -83,7 +100,7 @@ function errorTxt(e){var m=(e&&e.message)||String(e);
  return'Algo salió mal: '+esc(m)}
 
 /* ---------- PARTIDA EN EL SERVIDOR ---------- */
-function entrarCon(s){yoId=s.user.id;
+function entrarCon(s){yoId=s.user.id;if(!$('ctxt'))pantallaCarga();
  sb.rpc('my_game').then(function(r){if(r.error)throw r.error;if(r.data)return empezar(r.data);pantallaNombre()})
  .catch(function(e){pantalla('<h2>No pudimos cargar tu partida</h2>'+aviso(errorTxt(e))+'<button class=primario onclick="location.reload()">Reintentar</button><button class=secundario onclick="salirCuenta()">Cerrar sesión</button>')})}
 /* character creator: look first, then the name. The chosen look survives an error re-render (lookEdit) */
@@ -98,7 +115,7 @@ function crearPj(){var n=limpioNombre(val('nm'));if(!n)return pantallaNombre('El
  sb.rpc('create_player',{p_name:n,p_color:LOOK.camisa[lookEdit.camisa],p_look:lookEdit}).then(function(r){if(r.error)return pantallaNombre(errorTxt(r.error));empezar(r.data)})}
 /* the server copy is always the truth when entering */
 function adoptar(d){var data=d.data||{};g=completar(Object.assign(newG(),data));
- g.name=d.name;g.c=d.color;g.look=d.look||{};g.lv=d.lv;g.gold=d.gold;g.bank=d.bank;baseGold=d.gold;baseBank=d.bank;
+ g.name=d.name;g.c=d.color;g.look=d.look||{};g.items=d.items||[];g.lv=d.lv;g.gold=d.gold;g.bank=d.bank;baseGold=d.gold;baseBank=d.bank;
  if(!ok(g.x,g.y)){g.x=7;g.y=7}hpMax();g.hp=Math.min(g.hp,g.mhp)}
 function empezar(d){adoptar(d);listo=true;pf.x=g.x;pf.y=g.y;centrar();mostrarMundo();hud();unirse();
  if(!g.seen){g.seen=1;save();help()}else rdCheck()}
@@ -181,7 +198,8 @@ function conectarCanal(){
   else if(st=='CLOSED'){online=false;hud()}})}
 var tReintento=0;
 function reportar(){if(!canal||!online)return;
- var s={x:g.x,y:g.y,in:dentro?1:0},k=JSON.stringify(s);
+ /* e/n = current emote and a counter, so the same emote twice in a row still replays for others */
+ var s={x:g.x,y:g.y,in:dentro?1:0,e:miGesto?miGesto.id:'',n:miGesto?miGesto.n:0},k=JSON.stringify(s);
  if(k!=ultimoTrack){ultimoTrack=k;canal.track(s)}}
 setInterval(reportar,300);
 /* name, color and level come from the players table (server truth), never from presence */
@@ -196,7 +214,10 @@ function sincronizar(){if(!canal)return;var st=canal.presenceState(),vistos={},f
   if(!m||m.in||!(m.x>=0&&m.x<48&&m.y>=0&&m.y<48)||m.x%1||m.y%1)continue;
   var p=perfiles[id];if(!p||Date.now()-p.t>60000)faltan.push(id);if(!p)continue;
   vistos[id]=1;var e=EX.find(function(e){return e.k=='pl'&&e.id==id});
-  if(e){e.p=p;e.x=m.x;e.y=m.y}else EX.push({k:'pl',id:id,p:p,x:m.x,y:m.y,fx:m.x,fy:m.y})}
+  if(e){e.p=p;e.x=m.x;e.y=m.y}else EX.push(e={k:'pl',id:id,p:p,x:m.x,y:m.y,fx:m.x,fy:m.y});
+  /* emotes are visual only; unknown ids are ignored */
+  var ge=GESTOS.some(function(x){return x[0]==m.e})?m.e:'',gn=m.n|0;
+  if(!ge)e.emo=null;else if(e.emoN!==gn||!e.emo||e.emo.id!=ge){e.emo={id:ge,t0:Date.now()};e.emoN=gn}}
  for(var i=EX.length-1;i>=0;i--){var e=EX[i];if(e.k=='pl'&&!vistos[e.id])EX.splice(i,1)}
  /* everyone connected, including those inside houses, for the HUD counter */
  conectados=Object.keys(st).length;hud();
