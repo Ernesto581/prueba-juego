@@ -266,6 +266,75 @@ function bicho(x,y,c,nivel,t,f){var z=Z,b=Math.sin(t/300+f)*2*z,s=SH(c),m=y-11*z
  [-1,1].forEach(function(l){ci(x+l*4*z,m-2*z,2.8*z,'#fff');ci(x+l*3.6*z,m-1.5*z,1.4*z,'#200');line([x+l*7*z,m-7*z,x+l*1.5*z,m-4.5*z],'#200',1.5*z)});
  line([x-3*z,m+4*z,x,m+3*z,x+3*z,m+4*z],'#200',1.5*z);
  if(nivel>1)poly([x-5*z,m-9*z,x-5*z,m-16*z,x-2*z,m-12*z,x,m-17*z,x+2*z,m-12*z,x+5*z,m-16*z,x+5*z,m-9*z],'#f0c040')}
+/* MOBS: each enemy type has its own drawing in local units (1 unit = 1 px at zoom 1, ground at y=0, facing +x).
+   mob() handles facing, walking and the alert mark, then returns the label height. Unknown types fall back to bicho(). */
+var MOBS={'Jutía gigante':jutia,'Güije':guije,'Bandido':bandido};
+function mob(e,x,y,t){var T0=ET[e.t],f=MOBS[T0.n];
+ if(!f){bicho(x,y,T0.c,e.t,t,e.x);return 31}
+ /* facing follows on-screen movement, so it stays right when the view is rotated */
+ var ax=sp(e.fx!=null?e.fx:e.x,e.fy!=null?e.fy:e.y)[0],bx=sp(e.x,e.y)[0],anda=Math.abs(bx-ax)>.5||(e.fy!=null&&Math.abs(e.y-e.fy)>.02);
+ if(Math.abs(bx-ax)>.5)e.dir=bx>ax?1:-1;
+ var fase=t/110+e.x*3+e.y*7,alto;
+ cx.save();cx.translate(x,y);cx.scale((e.dir||1)*Z,Z);cx.lineCap='round';cx.lineJoin='round';
+ alto=f(fase,anda,t,T0);
+ cx.restore();
+ /* red mark when it has seen you and will chase */
+ if(!pueblo(g.x,g.y)&&lejos(e,g)<=VISTA&&performance.now()>libreHasta){var k=y-(alto+14)*Z+Math.sin(t/120)*1.5*Z;
+  cx.save();cx.font='bold '+(15*Z|0)+'px system-ui';cx.textAlign='center';cx.lineWidth=3;cx.strokeStyle='#000';cx.strokeText('!',x,k);cx.fillStyle='#ff5a4a';cx.fillText('!',x,k);cx.restore()}
+ return alto+6}
+function ov_(x,y,a,b,c){cx.fillStyle=c;cx.beginPath();cx.ellipse(x,y,a,b,0,0,7);cx.fill()}
+function ln(a,c,w){cx.strokeStyle=c;cx.lineWidth=w;cx.beginPath();cx.moveTo(a[0],a[1]);for(var i=2;i<a.length;i+=2)cx.lineTo(a[i],a[i+1]);cx.stroke()}
+/* Jutía conga: big round rodent, short ears, blunt snout, whiskers and a thick tail */
+function jutia(f,anda,t){
+ var hop=anda?-Math.abs(Math.sin(f))*2.4:0,res=anda?0:Math.sin(t/380)*.6,p=anda?Math.sin(f)*2.2:0;
+ cx.translate(0,hop);
+ cx.strokeStyle='#5a3a20';cx.lineWidth=3.4;cx.beginPath();cx.moveTo(-11,-6);cx.quadraticCurveTo(-19,-4+p*.4,-23,-9+p*.6);cx.stroke();
+ ov_(-7+p,-1.2,3.2,1.8,'#3e2716');ov_(6-p,-1.2,3.2,1.8,'#3e2716');
+ ov_(-1,-9-res,13.5,9.5+res,'#6e4628');
+ ov_(-1.5,-10-res,12.5,8.5+res,'#8a5a32');
+ ov_(2,-5.5,8,3.6,'#c79d6c');
+ ov_(-5,-15-res,6,2.6,'#a87444');
+ ov_(-4+p*.6,-1.5,3,1.7,'#4a2f1a');ov_(8-p*.6,-1.5,3,1.7,'#4a2f1a');
+ var hy=-12-res;
+ ov_(11,hy,7.2,6.2,'#8a5a32');
+ ov_(8,hy-6,2.6,3.2,'#6e4628');ov_(8.3,hy-5.6,1.4,2,'#d79a8c');
+ ov_(17,hy+1,3.6,2.8,'#6b4226');
+ ov_(19.8,hy+.2,1.3,1,'#e59a9a');
+ cx.fillStyle='#f4efe0';cx.fillRect(16.6,hy+3,1.6,1.8);
+ ov_(13.2,hy-2,1.7,1.9,'#140c06');ov_(13.7,hy-2.6,.6,.6,'#fff');
+ ln([18,hy+1.6,24,hy],'#2a1a0e88',.6);ln([18,hy+2.2,24,hy+3],'#2a1a0e88',.6);
+ return 26}
+/* Güije: river imp from Cuban folklore. Small, dark wet skin, pointed ears, glowing eyes and river weed for hair */
+function guije(f,anda,t){
+ var sw=Math.sin(t/420)*.08,p=anda?Math.sin(f)*2.5:0,b=anda?-Math.abs(Math.sin(f))*1.6:Math.sin(t/300)*.5;
+ cx.rotate(sw);cx.translate(0,b);
+ ln([-3,-11,-5+p,-5,-4+p,0],'#123c46',2.6);ln([3,-11,5-p,-5,4-p,0],'#123c46',2.6);
+ ov_(-4.5+p,0,3,1.3,'#0e2f37');ov_(4.5-p,0,3,1.3,'#0e2f37');
+ ov_(0,-15,6.5,7.5,'#1f6878');ov_(.5,-13,4,4.6,'#58b0b4');
+ ln([-5,-19,-9,-12-p*.4,-10,-6-p*.3],'#1f6878',2.2);ln([5,-19,9,-12+p*.4,10,-6+p*.3],'#1f6878',2.2);
+ ln([-10,-6,-12,-4],'#0e2f37',1);ln([-10,-6,-10,-3.5],'#0e2f37',1);ln([10,-6,12,-4],'#0e2f37',1);ln([10,-6,10,-3.5],'#0e2f37',1);
+ cx.fillStyle='#1f6878';
+ cx.beginPath();cx.moveTo(-6,-29);cx.lineTo(-16,-35);cx.lineTo(-7,-24);cx.fill();
+ cx.beginPath();cx.moveTo(6,-29);cx.lineTo(16,-35);cx.lineTo(7,-24);cx.fill();
+ ov_(0,-28,8.2,7.2,'#1f6878');ov_(-2.5,-31,3.5,2,'#ffffff26');
+ ln([-6,-33,-8,-37,-6,-40],'#2d6e3a',1.6);ln([-1,-35,-1,-40,1,-43],'#2d6e3a',1.6);ln([4,-34,7,-38,6,-41],'#2d6e3a',1.6);
+ /* eyes glow more at night */
+ var n=oscuro();if(n>.2){cx.globalAlpha=.35*n;ov_(-3.2,-28,4,4,'#ffe066');ov_(3.2,-28,4,4,'#ffe066');cx.globalAlpha=1}
+ ov_(-3.2,-28,2.3,2.7,'#ffe066');ov_(3.2,-28,2.3,2.7,'#ffe066');
+ ov_(-3,-28,.7,2,'#1a1400');ov_(3.4,-28,.7,2,'#1a1400');
+ ln([-3,-23.5,0,-22.5,3,-23.5],'#0b232a',1.2);
+ if(!anda){var d=(t/900)%1;cx.globalAlpha=1-d;ov_(-8,-6+d*6,.9,1.3,'#8fd4ee');cx.globalAlpha=1}
+ return 40}
+/* Bandido: a person with a wide hat, a red bandana over the face and a machete */
+function bandido(f,anda,t){
+ cx.save();cx.scale(1/Z,1/Z);persona(0,0,'#5a3a5a',anda?f*.7:0,'#3a2a1e');cx.restore();
+ /* bandana sits below the eyes (persona's head is centred at y=-27) */
+ cx.fillStyle='#b8322a';cx.beginPath();cx.moveTo(-6.1,-24.8);cx.lineTo(6.1,-24.8);cx.lineTo(5.4,-21.6);cx.lineTo(0,-19.4);cx.lineTo(-5.4,-21.6);cx.fill();
+ ln([-5.6,-23.6,-2.5,-23],'#ffffff55',.8);ln([-6,-24.5,-8.5,-22,-9,-19],'#b8322a',1.4);
+ var sw=anda?Math.sin(f*.7)*2:Math.sin(t/500);
+ ln([8.5,-11,9.5,-14],'#3a241a',2.4);
+ ln([9.5,-14,15+sw,-27],'#cfd6dc',2.6);ln([10.5,-15,15.5+sw,-26],'#ffffff88',.7);
+ return 44}
 /* palma real: tronco liso y claro, capitel verde y penacho */
 function tree(sx,sy){var z=Z,top=sy-46*z;
  elip(sx+8*z,sy+2*z,16*z,6*z,'#0003');
@@ -309,7 +378,7 @@ function persona(x,y,camisa,paso,sombrero){var z=Z,a=Math.sin(paso)*3*z,b=-Math.
 function sprite(e,t){if(e.k=='cueva')return;
  var s=sp(e.fx!=null?e.fx:e.x,e.fy!=null?e.fy:e.y),x=s[0],y=s[1],z=Z;
  cx.fillStyle='#0005';cx.beginPath();cx.ellipse(x,y,11*z,5*z,0,0,7);cx.fill();
- if(e.k=='en'){var T0=ET[e.t];bicho(x,y,T0.c,e.t,t,e.x);lab(T0.n+' Nv'+T0.lv,x,y-31*z,'#ffb0a0')}
+ if(e.k=='en'){var T0=ET[e.t],alto=mob(e,x,y,t);lab(T0.n+' Nv'+T0.lv,x,y-alto*z,'#ffb0a0')}
  else if(e.k=='ch'){rect(x-10*z,y-14*z,20*z,13*z,'#8a5a2a');rect(x-10*z,y-16*z,20*z,4*z,'#a8743a');rect(x-10*z,y-9*z,20*z,3*z,'#f0c040');rect(x-2*z,y-10*z,4*z,5*z,'#f0c040')}
  else if(e.k=='re'){for(var i=-1;i<2;i++){var u=x+i*6*z;line([u,y,u+i*2*z,y-28*z],'#8fb83a',3.5*z);for(var j=1;j<4;j++)line([u-2*z,y-j*7*z,u+3*z,y-j*7*z],'#5d7a22',z);line([u+i*2*z-7*z,y-24*z,u+i*2*z,y-29*z,u+i*2*z+7*z,y-23*z],'#4f9a3a',2*z)}}
  else if(e.k=='pl'){var p=e.p,m=Math.abs(e.x-e.fx)+Math.abs(e.y-e.fy)>.05;persona(x,y,p.c,m?t/80:0);lab(p.n+' Nv'+p.lv,x,y-40*z,'#ffe9a0')}
