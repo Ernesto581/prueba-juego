@@ -378,18 +378,20 @@ function persona(x,y,camisa,paso,sombrero,L){var z=Z,a=Math.sin(paso)*3*z,b=-Mat
   piel=L?LOOK.piel[L.piel]:'#e0ac80',pielM=L?SH(piel)[1]:'#d9a57a',pant=L?LOOK.pantalon[L.pantalon]:'#34497a',
   pelo=L?L.pelo:0,cp=L?LOOK.cpelo[L.cpelo]:'#3a241a';
  cx.lineCap='round';cx.lineJoin='round';
+ var hy=y-27*z+b;
+ /* long hair is drawn first so the body and face sit in front of it: it falls behind the head onto the back */
+ if(pelo==1){var pl=[x-7.6*z,hy-2*z,x+7.6*z,hy-2*z,x+8*z,hy+9*z,x+5*z,hy+11.5*z,x-5*z,hy+11.5*z,x-8*z,hy+9*z];poly(pl,cp,o)}
  [[-3,a],[3,-a]].forEach(function(p){var px=x+p[0]*z;line([px,y-9*z+b,px+p[1],y-z],o,5*z);line([px,y-9*z+b,px+p[1],y-z],pant,3.2*z);elip(px+p[1]+z,y,3*z,1.8*z,'#3a241a')});
  function brazo(l,v){var m=[x+l*6*z,y-19*z+b,x+l*8.5*z+v,y-11*z+b];line(m,o,4.6*z);line(m,pielM,2.8*z);line([m[0],m[1],(m[0]+m[2])/2,(m[1]+m[3])/2],s[1],3.4*z);ci(m[2],m[3],1.7*z,pielM)}
  brazo(-1,-a*.6);brazo(1,a*.6);
  function torso(g,c){poly([x-6*z-g,y-21*z+b-g,x+6*z+g,y-21*z+b-g,x+5*z+g,y-8*z+b+g,x-5*z-g,y-8*z+b+g],c)}
  torso(z,o);torso(0,s[1]);poly([x+z,y-21*z+b,x+6*z,y-21*z+b,x+5*z,y-8*z+b,x+z,y-8*z+b],s[2]);
  line([x,y-20*z+b,x,y-11*z+b],'#0004',z);rect(x-5*z,y-10*z+b,10*z,2*z,'#4a2f1c');
- var hy=y-27*z+b;
- /* long hair falls behind the head and shoulders */
- if(pelo==1){elip(x,hy+3*z,8*z,9*z,o);elip(x,hy+3*z,7.2*z,8.3*z,cp)}
  ci(x,hy,7*z,o);ci(x,hy,6*z,piel);
  cx.fillStyle=cp;
  if(pelo==0||pelo==1||pelo==3){cx.beginPath();cx.arc(x,hy-z,6.2*z,Math.PI,2*Math.PI);cx.fill()}
+ /* long hair: thin locks framing the face, outside the eyes */
+ if(pelo==1)[-1,1].forEach(function(l){poly([x+l*6.4*z,hy-2*z,x+l*4.6*z,hy-1.5*z,x+l*5*z,hy+5*z,x+l*6.6*z,hy+6*z],cp)});
  if(pelo==3){ci(x,hy-8*z,3.4*z,o);ci(x,hy-8*z,2.7*z,cp)}
  if(pelo==2){[[-5,-2],[-3.5,-5],[0,-6.3],[3.5,-5],[5,-2],[-1.8,-4],[1.8,-4]].forEach(function(c){ci(x+c[0]*z,hy+c[1]*z,2.8*z,cp)})}
  if(pelo==4){cx.globalAlpha=.35;cx.beginPath();cx.arc(x,hy-z,6.1*z,Math.PI,2*Math.PI);cx.fill();cx.globalAlpha=1}
