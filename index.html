@@ -23,14 +23,18 @@ h3{font-size:17px;margin-bottom:6px}.s{font-size:12px;opacity:.75}
 <div id="bar"><button onclick="rt(-1)">&#10226;</button><button onclick="zm(-.2)">&minus;</button><button onclick="zm(.2)">+</button><button onclick="rt(1)">&#10227;</button><button onclick="bag()">Mochila</button></div>
 <div id="ov"><div id="bx"></div></div>
 <!-- bump ?v= on every release so browsers drop cached scripts -->
-<script src="nucleo.js?v=3"></script>
-<script src="combate.js?v=3"></script>
-<script src="recompensa.js?v=3"></script>
-<script src="red.js?v=3"></script>
-<script src="mundo.js?v=3"></script>
+<!-- if the CDN is unreachable the game still runs offline (nube.js checks window.supabase) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="nucleo.js?v=4"></script>
+<script src="combate.js?v=4"></script>
+<script src="recompensa.js?v=4"></script>
+<script src="red.js?v=4"></script>
+<script src="mundo.js?v=4"></script>
+<script src="nube.js?v=4"></script>
 <script>
 load();gen();pf.x=g.x;pf.y=g.y;hud();
 /* first visit: help first, its button then offers the daily reward */
 if(!g.seen){g.seen=1;save();help()}else rdCheck();
+nubeIni();
 requestAnimationFrame(tick);
 </script></body></html>

@@ -62,7 +62,7 @@ function gen(){
   for(var i=0;i<3;i++)for(var j=0;j<3;j++){set(b.x+i,b.y+j,4);BI[(b.y+j)*N+b.x+i]=b}
   set(b.d[0],b.d[1],5);E.push({k:'door',x:b.d[0],y:b.d[1],b:b})});
  set(CUEVA.x,CUEVA.y,10);E.push({k:'cueva',x:CUEVA.x,y:CUEVA.y});
- PL.forEach(function(p,i){E.push({k:'pl',x:p.x,y:p.y,fx:p.x,fy:p.y,i:i})});
+ PL.forEach(function(p){E.push({k:'pl',x:p.x,y:p.y,fx:p.x,fy:p.y,id:p.id,p:p})});
  NPC.forEach(function(p){set(p.x,p.y,p.x<17?7:6);E.push({k:'npc',x:p.x,y:p.y,p:p,q:0})});
  /* una partida guardada no puede quedar dentro de algo sólido */
  if(!ok(g.x,g.y)){g.x=7;g.y=7}
@@ -313,16 +313,18 @@ function sprite(e,t){if(e.k=='cueva')return;
  if(e.k=='en'){var T0=ET[e.t];bicho(x,y,T0.c,e.t,t,e.x);lab(T0.n+' Nv'+T0.lv,x,y-31*z,'#ffb0a0')}
  else if(e.k=='ch'){rect(x-10*z,y-14*z,20*z,13*z,'#8a5a2a');rect(x-10*z,y-16*z,20*z,4*z,'#a8743a');rect(x-10*z,y-9*z,20*z,3*z,'#f0c040');rect(x-2*z,y-10*z,4*z,5*z,'#f0c040')}
  else if(e.k=='re'){for(var i=-1;i<2;i++){var u=x+i*6*z;line([u,y,u+i*2*z,y-28*z],'#8fb83a',3.5*z);for(var j=1;j<4;j++)line([u-2*z,y-j*7*z,u+3*z,y-j*7*z],'#5d7a22',z);line([u+i*2*z-7*z,y-24*z,u+i*2*z,y-29*z,u+i*2*z+7*z,y-23*z],'#4f9a3a',2*z)}}
- else if(e.k=='pl'){var p=PL[e.i],m=Math.abs(e.x-e.fx)+Math.abs(e.y-e.fy)>.05;persona(x,y,p.c,m?t/80:0);lab(p.n+' Nv'+p.lv,x,y-40*z,'#ffe9a0')}
+ else if(e.k=='pl'){var p=e.p,m=Math.abs(e.x-e.fx)+Math.abs(e.y-e.fy)>.05;persona(x,y,p.c,m?t/80:0);lab(p.n+' Nv'+p.lv,x,y-40*z,'#ffe9a0')}
  else if(e.k=='npc'){persona(x,y,e.p.c,0,'#e8d9a0');lab(e.p.n,x,y-40*z,'#bff0ff');var k=marca(e.p.n);if(k){cx.save();cx.font='bold '+22*z+'px system-ui';cx.textAlign='center';cx.lineWidth=4;cx.lineJoin='round';cx.strokeStyle='#000';var v=y-52*z+Math.sin(t/250)*2*z;cx.strokeText(k,x,v);cx.fillStyle=k=='…'?'#bbb':'#ffd34d';cx.fillText(k,x,v);cx.restore()}}
  else if(e.k=='obj'){var r=(9+Math.sin(t/200)*3)*z;elip(x,y,r*1.4,r*.7,'#ffd34d66');poly([x,y-26*z,x+6*z,y-18*z,x,y-10*z,x-6*z,y-18*z],'#ffd34d','#7a5200');lab(MIS[e.n].pasos[Math.min(2,mis(e.n).p)][0],x,y-32*z,'#ffd34d')}
- else if(e.k=='me'){persona(x,y,'#f4f4f4',mv?t/80:0,'#e8d9a0');poly([x-5*z,y-45*z,x+5*z,y-45*z,x,y-39*z],'#ffd34d')}}
+ else if(e.k=='me'){persona(x,y,g.c||'#f4f4f4',mv?t/80:0,'#e8d9a0');poly([x-5*z,y-45*z,x+5*z,y-45*z,x,y-39*z],'#ffd34d')}}
 /* entities glide toward their tile at constant speed (tiles per second), framerate independent.
    A fixed per-frame lerp made them dash and then freeze, which read as turn-based movement */
 var VEL_EN=1.4,VEL_PL=1.1,ultT=0;
+/* real players walk at the local walking speed (1 tile per 150 ms) and report their tile every 300 ms, hence the wider snap */
+var VEL_REMOTO=7;
 function deslizar(e,dt){var dx=e.x-e.fx,dy=e.y-e.fy,d=Math.hypot(dx,dy);if(!d)return;
- var v=(e.k=='en'?VEL_EN:e.k=='pl'?VEL_PL:3)*dt/1000;
- if(d>3||d<=v){e.fx=e.x;e.fy=e.y}else{e.fx+=dx/d*v;e.fy+=dy/d*v}}
+ var remoto=e.k=='pl'&&e.p&&!e.p.sim,v=(e.k=='en'?VEL_EN:remoto?VEL_REMOTO:e.k=='pl'?VEL_PL:3)*dt/1000;
+ if(d>(remoto?8:3)||d<=v){e.fx=e.x;e.fy=e.y}else{e.fx+=dx/d*v;e.fy+=dy/d*v}}
 function tick(t){
  medir(t);
  var dt=ultT?Math.min(100,t-ultT):16;ultT=t;
@@ -465,7 +467,7 @@ function inter(e){
  if(e.k=='obj')return objetivo(e);
  /* quien haga las dungeons solo tiene que definir dungeon() */
  if(e.k=='cueva')return typeof dungeon=='function'?dungeon():say('La cueva está oscura. Todavía no se puede entrar.');
- if(e.k=='pl')return plm(e.i);
+ if(e.k=='pl')return plm(e.id);
  if(e.k=='en'){if(!useEn(2))return;return fight(e)}
  if(e.k=='ch'){if(!useEn(1))return;return cofre(e)}
  if(e.k=='re'){if(!useEn(1))return;return cana(e)}}
