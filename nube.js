@@ -154,25 +154,33 @@ function saludarA(id){var p=quien(id);mandarChat('¡Quiubo, '+(p?p.n:'asere')+'!
 /* ---------- CHAT LOCAL ----------
    Messages go through send_chat() on the server (length, rate limit, signed sender) and come back to everyone
    as a 'chat' broadcast sent by the server. Only players within CHAT_RADIO tiles see them. */
-var CHAT_RADIO=15,registro=[];
+/* the history lives only in memory: it lasts while you stay and is gone when you leave or reload */
+var CHAT_RADIO=15,registro=[],REGISTRO_MAX=200;
 function mandarChat(txt){txt=String(txt||'').trim().slice(0,120);if(!txt||!sb)return;
  sb.rpc('send_chat',{p_text:txt}).then(function(r){
   if(r.error)return say('No se pudo enviar el mensaje.');
-  if(r.data&&r.data.error)say(r.data.error=='too_fast'?'Más despacio: un mensaje por segundo como mucho.':'Escribe algo primero.')})}
-function recibirChat(p){if(!p||typeof p.text!='string')return;
+  if(r.data&&r.data.error)return say(r.data.error=='too_fast'?'Más despacio: un mensaje por segundo como mucho.':'Escribe algo primero.');
+  /* your own message shows at once over your head, with the text exactly as the server accepted it */
+  if(r.data&&r.data.ok)recibirChat({from:yoId,name:g.name,text:r.data.text},true)})}
+function recibirChat(p,local){if(!p||typeof p.text!='string')return;
  var id=String(p.from||''),e=afuera().find(function(e){return e.k=='pl'&&e.id==id}),
   x=e?e.x:(p.x|0),y=e?e.y:(p.y|0),mio=id==yoId;
+ /* the server echo of my own message is skipped: it was already shown when sent */
+ if(mio&&!local)return;
  if(!mio&&(dentro||Math.max(Math.abs(x-g.x),Math.abs(y-g.y))>CHAT_RADIO))return;
  var nombre=limpioNombre(p.name)||'Alguien',txt=p.text.slice(0,120);
  GLOBOS[id]={lineas:partir(txt,22),t:Date.now()};
- registro.push({n:nombre,txt:txt,mio:mio,t:Date.now()});if(registro.length>30)registro.shift();
+ registro.push({n:nombre,txt:txt,mio:mio,t:Date.now()});if(registro.length>REGISTRO_MAX)registro.shift();
  pintarChat()}
 /* chat log is built with textContent: player text never becomes HTML */
-function pintarChat(){var L=$('chatlog');if(!L)return;L.textContent='';
- var abierto=!$('chatf').hidden,ahora=Date.now();
- registro.slice(abierto?-12:-5).forEach(function(m){if(!abierto&&ahora-m.t>25000)return;
+/* closed: the last few lines fade out after 25 s. Open: the whole session history, scrollable */
+function pintarChat(){var L=$('chatlog');if(!L)return;var abierto=!$('chatf').hidden,ahora=Date.now(),abajo=L.scrollHeight-L.scrollTop-L.clientHeight<30;
+ L.textContent='';L.classList.toggle('abierto',abierto);
+ if(abierto&&!registro.length){var v=document.createElement('div');v.className='linea vacia';v.textContent='Todavía nadie ha dicho nada. Lo que se escriba mientras estés aquí se queda en este historial hasta que salgas.';L.appendChild(v)}
+ (abierto?registro:registro.slice(-5)).forEach(function(m){if(!abierto&&ahora-m.t>25000)return;
   var d=document.createElement('div'),b=document.createElement('b');d.className='linea'+(m.mio?' mia':'');
-  b.textContent=m.n+': ';d.appendChild(b);d.appendChild(document.createTextNode(m.txt));L.appendChild(d)})}
+  b.textContent=m.n+': ';d.appendChild(b);d.appendChild(document.createTextNode(m.txt));L.appendChild(d)});
+ if(abierto&&abajo)L.scrollTop=L.scrollHeight}
 setInterval(pintarChat,5000);
 function abrirChat(){if(ov())return;$('chatf').hidden=false;pintarChat();$('chatin').focus()}
 function cerrarChat(){$('chatf').hidden=true;$('chatin').blur();pintarChat()}
@@ -195,13 +203,16 @@ function conectarCanal(){
   else if(st=='CHANNEL_ERROR'||st=='TIMED_OUT'){online=false;hud();console.warn('Canal del pueblo:',st);
    /* retry with a fresh token after a short pause */
    clearTimeout(tReintento);tReintento=setTimeout(unirse,5000)}
-  else if(st=='CLOSED'){online=false;hud()}})}
+  /* the server can close the channel (rate limit, network): rejoin unless we are leaving */
+  else if(st=='CLOSED'){online=false;hud();if(listo){clearTimeout(tReintento);tReintento=setTimeout(unirse,3000)}}})}
 var tReintento=0;
 function reportar(){if(!canal||!online)return;
  /* e/n = current emote and a counter, so the same emote twice in a row still replays for others */
  var s={x:g.x,y:g.y,in:dentro?1:0,e:miGesto?miGesto.id:'',n:miGesto?miGesto.n:0},k=JSON.stringify(s);
  if(k!=ultimoTrack){ultimoTrack=k;canal.track(s)}}
-setInterval(reportar,300);
+/* Supabase limits presence updates per client ("ClientPresenceRateLimitReached" closes the channel), so at most
+   one update per second and only when something changed. Others glide between the reported tiles */
+setInterval(reportar,1000);
 /* name, color and level come from the players table (server truth), never from presence */
 var pidiendo=false;
 function cargarPerfiles(ids){if(pidiendo||!ids.length)return;pidiendo=true;
