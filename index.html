@@ -23,12 +23,14 @@ h3{font-size:17px;margin-bottom:6px}.s{font-size:12px;opacity:.75}
 <div id="bar"><button onclick="rt(-1)">&#10226;</button><button onclick="zm(-.2)">&minus;</button><button onclick="zm(.2)">+</button><button onclick="rt(1)">&#10227;</button><button onclick="bag()">Mochila</button></div>
 <div id="ov"><div id="bx"></div></div>
 <!-- bump ?v= on every release so browsers drop cached scripts -->
-<script src="nucleo.js?v=2"></script>
-<script src="combate.js?v=2"></script>
-<script src="red.js?v=2"></script>
-<script src="mundo.js?v=2"></script>
+<script src="nucleo.js?v=3"></script>
+<script src="combate.js?v=3"></script>
+<script src="recompensa.js?v=3"></script>
+<script src="red.js?v=3"></script>
+<script src="mundo.js?v=3"></script>
 <script>
 load();gen();pf.x=g.x;pf.y=g.y;hud();
-if(!g.seen){g.seen=1;save();help()}
+/* first visit: help first, its button then offers the daily reward */
+if(!g.seen){g.seen=1;save();help()}else rdCheck();
 requestAnimationFrame(tick);
 </script></body></html>

@@ -45,7 +45,7 @@ Los mundos sociales retienen sobre todo por **identidad**, **pertenencia** y **a
 
 ### Rutina: razones para volver
 - **Energía que se recarga sola** (ya existe: 1 cada 30 s): hay que equilibrarla para que una sesión corta rinda.
-- **Recompensa diaria y racha**: café gratis al entrar y un cofre especial al séptimo día seguido.
+- ✅ **Recompensa diaria y racha** (`recompensa.js`): ciclo de 7 premios (café, monedas, descanso, botín raro) y un cofre épico al séptimo día. Faltar **un** día no rompe la racha; faltar más la reinicia, pero nunca quita lo ganado. Se cobra al entrar o desde la Mochila.
 - **Encargos diarios** de los vecinos, con rotación, encima de las cadenas actuales.
 - **Eventos con fecha**: carnaval (cosméticos limitados), zafra (doble caña), noche de güijes (jefe en el río).
 - **Temporadas** con un pase gratuito de recompensas cosméticas.
@@ -70,6 +70,7 @@ Cada archivo tiene un responsable y un comentario de cabecera con sus puntos de 
 | `mundo.js` | Persona 1 | Mapa, dibujo isométrico, cámara, caminar (A*), interiores, NPC, misiones en cadena, día y noche. |
 | `combate.js` | Persona 2 | Enemigos, combate por turnos, botín, progresión, edificios. |
 | `red.js` | Persona 3 | Jugadores (hoy simulados), robo e infamia. Aquí entra el servidor. |
+| `recompensa.js` | compartido | Recompensa diaria y racha (`g.dr`). |
 
 Al publicar cambios, sube el `?v=` de los `<script>` en `index.html` para que los navegadores no usen la versión vieja en caché.
 
