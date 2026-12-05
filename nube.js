@@ -127,7 +127,36 @@ function robarA(id){
   if(d.success){g.gold+=d.amount;baseGold+=d.amount;say('Le robas '+d.amount+' monedas a '+n+'. Tu infamia sube.')}
   else{g.gold=Math.max(0,g.gold-d.amount);baseGold=Math.max(0,baseGold-d.amount);say('Te pillan. Pierdes '+d.amount+' monedas y ganas infamia.')}
   g.inf=d.inf;save();hud()})}
-function saludarA(id){if(canal&&online)canal.send({type:'broadcast',event:'saludo',payload:{to:id,from:yoId}})}
+function saludarA(id){var p=quien(id);mandarChat('¡Quiubo, '+(p?p.n:'asere')+'!')}
+/* ---------- CHAT LOCAL ----------
+   Messages go through send_chat() on the server (length, rate limit, signed sender) and come back to everyone
+   as a 'chat' broadcast sent by the server. Only players within CHAT_RADIO tiles see them. */
+var CHAT_RADIO=15,registro=[];
+function mandarChat(txt){txt=String(txt||'').trim().slice(0,120);if(!txt||!sb)return;
+ sb.rpc('send_chat',{p_text:txt}).then(function(r){
+  if(r.error)return say('No se pudo enviar el mensaje.');
+  if(r.data&&r.data.error)say(r.data.error=='too_fast'?'Más despacio: un mensaje por segundo como mucho.':'Escribe algo primero.')})}
+function recibirChat(p){if(!p||typeof p.text!='string')return;
+ var id=String(p.from||''),e=afuera().find(function(e){return e.k=='pl'&&e.id==id}),
+  x=e?e.x:(p.x|0),y=e?e.y:(p.y|0),mio=id==yoId;
+ if(!mio&&(dentro||Math.max(Math.abs(x-g.x),Math.abs(y-g.y))>CHAT_RADIO))return;
+ var nombre=limpioNombre(p.name)||'Alguien',txt=p.text.slice(0,120);
+ GLOBOS[id]={lineas:partir(txt,22),t:Date.now()};
+ registro.push({n:nombre,txt:txt,mio:mio,t:Date.now()});if(registro.length>30)registro.shift();
+ pintarChat()}
+/* chat log is built with textContent: player text never becomes HTML */
+function pintarChat(){var L=$('chatlog');if(!L)return;L.textContent='';
+ var abierto=!$('chatf').hidden,ahora=Date.now();
+ registro.slice(abierto?-12:-5).forEach(function(m){if(!abierto&&ahora-m.t>25000)return;
+  var d=document.createElement('div'),b=document.createElement('b');d.className='linea'+(m.mio?' mia':'');
+  b.textContent=m.n+': ';d.appendChild(b);d.appendChild(document.createTextNode(m.txt));L.appendChild(d)})}
+setInterval(pintarChat,5000);
+function abrirChat(){if(ov())return;$('chatf').hidden=false;pintarChat();$('chatin').focus()}
+function cerrarChat(){$('chatf').hidden=true;$('chatin').blur();pintarChat()}
+function enviarChat(){var i=$('chatin');mandarChat(i.value);i.value='';if(!matchMedia('(pointer:fine)').matches)cerrarChat()}
+addEventListener('keydown',function(ev){if(!listo||ov())return;var f=$('chatf');
+ if(ev.key=='Enter'&&f.hidden){ev.preventDefault();abrirChat()}
+ else if(ev.key=='Escape'&&!f.hidden)cerrarChat()})
 /* the realtime socket must carry the user's JWT before joining: without it the private channel sees an anonymous
    client and rejects it ("Unauthorized: You do not have permissions to read from this Channel topic: pueblo") */
 function unirse(){
@@ -137,7 +166,7 @@ function conectarCanal(){
  if(canal)sb.removeChannel(canal);
  canal=sb.channel('pueblo',{config:{private:true,presence:{key:yoId},broadcast:{self:false}}});
  canal.on('presence',{event:'sync'},sincronizar)
- .on('broadcast',{event:'saludo'},function(m){var p=m.payload||{};if(p.to!=yoId)return;var q=perfiles[p.from];say((q?q.n:'Alguien')+' te saluda: ¡Quiubo, asere!')})
+ .on('broadcast',{event:'chat'},function(m){recibirChat(m.payload)})
  .subscribe(function(st){
   if(st=='SUBSCRIBED'){online=true;ultimoTrack='';reportar();hud()}
   else if(st=='CHANNEL_ERROR'||st=='TIMED_OUT'){online=false;hud();console.warn('Canal del pueblo:',st);
@@ -153,7 +182,9 @@ setInterval(reportar,300);
 var pidiendo=false;
 function cargarPerfiles(ids){if(pidiendo||!ids.length)return;pidiendo=true;
  sb.from('players').select('user_id,name,color,lv').in('user_id',ids).then(function(r){pidiendo=false;
-  (r.data||[]).forEach(function(p){perfiles[p.user_id]={id:p.user_id,n:p.name,c:p.color,lv:p.lv,t:Date.now()}});sincronizar()})}
+  if(r.error)return console.warn('No se pudieron leer los perfiles:',r.error.message);
+  (r.data||[]).forEach(function(p){perfiles[p.user_id]={id:p.user_id,n:p.name,c:p.color,lv:p.lv,t:Date.now()}});sincronizar()},
+  function(err){pidiendo=false;console.warn('No se pudieron leer los perfiles:',err)})}
 function sincronizar(){if(!canal)return;var st=canal.presenceState(),vistos={},faltan=[],EX=afuera();
  for(var id in st){if(id==yoId)continue;var m=st[id][0];
   if(!m||m.in||!(m.x>=0&&m.x<48&&m.y>=0&&m.y<48)||m.x%1||m.y%1)continue;
@@ -161,4 +192,7 @@ function sincronizar(){if(!canal)return;var st=canal.presenceState(),vistos={},f
   vistos[id]=1;var e=EX.find(function(e){return e.k=='pl'&&e.id==id});
   if(e){e.p=p;e.x=m.x;e.y=m.y}else EX.push({k:'pl',id:id,p:p,x:m.x,y:m.y,fx:m.x,fy:m.y})}
  for(var i=EX.length-1;i>=0;i--){var e=EX[i];if(e.k=='pl'&&!vistos[e.id])EX.splice(i,1)}
+ /* everyone connected, including those inside houses, for the HUD counter */
+ conectados=Object.keys(st).length;hud();
  cargarPerfiles(faltan)}
+var conectados=0;

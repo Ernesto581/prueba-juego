@@ -60,9 +60,24 @@ body.fuera #c,body.fuera #hud,body.fuera #bar,body.fuera #ov,body.fuera .juego{d
 #auth .aviso.ok{background:#173a2c;border-color:#3d9a72;color:#d4f5e3}
 #auth .icono{display:block;margin:2px auto 10px;color:#ffd34d}
 #auth .centro{text-align:center}
+
+@media (max-width:430px){#bar{gap:4px;padding:6px}#bar button{padding:8px 8px;font-size:14px}}
+
+/* ---------- chat local ---------- */
+#chat{position:absolute;left:8px;bottom:58px;width:min(360px,calc(100% - 16px));z-index:5;pointer-events:none}
+#chatlog{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
+#chatlog .linea{align-self:flex-start;max-width:100%;background:rgba(0,0,0,.62);padding:4px 9px;border-radius:8px;font-size:13px;line-height:1.35;overflow-wrap:anywhere;text-shadow:0 1px 1px #000}
+#chatlog .linea b{color:#ffe9a0}
+#chatlog .linea.mia b{color:#9fe6c8}
+#chatf{display:flex;gap:6px;pointer-events:auto}
+#chatf[hidden]{display:none}
+#chatf input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid #5fb8a0;background:rgba(8,26,28,.95);color:#f4efe0;font:inherit;font-size:16px;caret-color:#ffd34d;user-select:text;-webkit-user-select:text}
+#chatf input:focus{border-color:#ffd34d;outline:none}
 </style></head><body class="fuera">
 <canvas id="c"></canvas><div id="hud"></div><div id="msg" role="status" aria-live="polite"><span></span></div>
-<div id="bar"><button onclick="rt(-1)" aria-label="Girar a la izquierda">&#10226;</button><button onclick="zm(-.2)" aria-label="Alejar">&minus;</button><button onclick="zm(.2)" aria-label="Acercar">+</button><button onclick="rt(1)" aria-label="Girar a la derecha">&#10227;</button><button onclick="bag()">Mochila</button></div>
+<div id="bar"><button onclick="rt(-1)" aria-label="Girar a la izquierda">&#10226;</button><button onclick="zm(-.2)" aria-label="Alejar">&minus;</button><button onclick="zm(.2)" aria-label="Acercar">+</button><button onclick="rt(1)" aria-label="Girar a la derecha">&#10227;</button><button onclick="bag()">Mochila</button><button onclick="$('chatf').hidden?abrirChat():cerrarChat()" aria-label="Abrir chat">Chat</button></div>
+<div id="chat" class="juego"><div id="chatlog" aria-live="polite"></div>
+ <form id="chatf" hidden onsubmit="enviarChat();return false" autocomplete="off"><input id="chatin" maxlength="120" placeholder="Escribe a los que están cerca…" aria-label="Mensaje de chat" enterkeyhint="send"><button>Enviar</button></form></div>
 <div id="ov"><div id="bx"></div></div>
 
 <div id="login">
@@ -98,12 +113,12 @@ body.fuera #c,body.fuera #hud,body.fuera #bar,body.fuera #ov,body.fuera .juego{d
 </div>
 <!-- bump ?v= on every release so browsers drop cached scripts -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="nucleo.js?v=7"></script>
-<script src="combate.js?v=7"></script>
-<script src="recompensa.js?v=7"></script>
-<script src="red.js?v=7"></script>
-<script src="mundo.js?v=7"></script>
-<script src="nube.js?v=7"></script>
+<script src="nucleo.js?v=8"></script>
+<script src="combate.js?v=8"></script>
+<script src="recompensa.js?v=8"></script>
+<script src="red.js?v=8"></script>
+<script src="mundo.js?v=8"></script>
+<script src="nube.js?v=8"></script>
 <script>
 load();gen();pf.x=g.x;pf.y=g.y;hud();
 /* login first; nube.js empezar() reveals the world, then shows help (first visit) or the daily reward */

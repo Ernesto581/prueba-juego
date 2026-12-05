@@ -7,5 +7,5 @@ function quien(id){var e=afuera().find(function(e){return e.k=='pl'&&e.id==id});
 function plm(id){var p=quien(id);if(!p)return say('Ya no está aquí.');
  var a=JSON.stringify(String(id)).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
  show('<h3>'+esc(p.n)+' <span class=s>Nv '+p.lv+'</span></h3>Robar sube tu infamia. Con 3 o más, el mercado te cierra la puerta.<div class=g><button onclick="saludar('+a+')">Saludar</button><button onclick="hide();say(\'Aquí el duelo sería por turnos en vivo, ambos eligiendo a la vez.\')">Retar a duelo</button><button onclick="rob('+a+')">Intentar robar</button><button onclick="hide()">Cerrar</button></div>')}
-function saludar(id){var p=quien(id);hide();if(!p)return;saludarA(id);say('Saludas a '+p.n+'. ¡Quiubo, asere!')}
+function saludar(id){var p=quien(id);hide();if(!p)return;saludarA(id)}
 function rob(id){hide();if(!quien(id))return say('Ya no está aquí.');robarA(id)}

@@ -381,10 +381,26 @@ function sprite(e,t){if(e.k=='cueva')return;
  if(e.k=='en'){var T0=ET[e.t],alto=mob(e,x,y,t);lab(T0.n+' Nv'+T0.lv,x,y-alto*z,'#ffb0a0')}
  else if(e.k=='ch'){rect(x-10*z,y-14*z,20*z,13*z,'#8a5a2a');rect(x-10*z,y-16*z,20*z,4*z,'#a8743a');rect(x-10*z,y-9*z,20*z,3*z,'#f0c040');rect(x-2*z,y-10*z,4*z,5*z,'#f0c040')}
  else if(e.k=='re'){for(var i=-1;i<2;i++){var u=x+i*6*z;line([u,y,u+i*2*z,y-28*z],'#8fb83a',3.5*z);for(var j=1;j<4;j++)line([u-2*z,y-j*7*z,u+3*z,y-j*7*z],'#5d7a22',z);line([u+i*2*z-7*z,y-24*z,u+i*2*z,y-29*z,u+i*2*z+7*z,y-23*z],'#4f9a3a',2*z)}}
- else if(e.k=='pl'){var p=e.p,m=Math.abs(e.x-e.fx)+Math.abs(e.y-e.fy)>.05;persona(x,y,p.c,m?t/80:0);lab(p.n+' Nv'+p.lv,x,y-40*z,'#ffe9a0')}
+ else if(e.k=='pl'){var p=e.p,m=Math.abs(e.x-e.fx)+Math.abs(e.y-e.fy)>.05;persona(x,y,p.c,m?t/80:0);lab(p.n+' Nv'+p.lv,x,y-40*z,'#ffe9a0');globo(e.id,x,y-52*z)}
  else if(e.k=='npc'){persona(x,y,e.p.c,0,'#e8d9a0');lab(e.p.n,x,y-40*z,'#bff0ff');var k=marca(e.p.n);if(k){cx.save();cx.font='bold '+22*z+'px system-ui';cx.textAlign='center';cx.lineWidth=4;cx.lineJoin='round';cx.strokeStyle='#000';var v=y-52*z+Math.sin(t/250)*2*z;cx.strokeText(k,x,v);cx.fillStyle=k=='…'?'#bbb':'#ffd34d';cx.fillText(k,x,v);cx.restore()}}
  else if(e.k=='obj'){var r=(9+Math.sin(t/200)*3)*z;elip(x,y,r*1.4,r*.7,'#ffd34d66');poly([x,y-26*z,x+6*z,y-18*z,x,y-10*z,x-6*z,y-18*z],'#ffd34d','#7a5200');lab(MIS[e.n].pasos[Math.min(2,mis(e.n).p)][0],x,y-32*z,'#ffd34d')}
- else if(e.k=='me'){persona(x,y,g.c||'#f4f4f4',mv?t/80:0,'#e8d9a0');poly([x-5*z,y-45*z,x+5*z,y-45*z,x,y-39*z],'#ffd34d')}}
+ else if(e.k=='me'){persona(x,y,g.c||'#f4f4f4',mv?t/80:0,'#e8d9a0');lab(g.name,x,y-40*z,'#ffffff');poly([x-5*z,y-55*z,x+5*z,y-55*z,x,y-49*z],'#ffd34d');globo(yoId,x,y-60*z)}}
+/* chat bubbles: queued while sprites draw, painted last so nothing covers them. Text goes through fillText, never HTML */
+var GLOBOS={},colaGlobos=[],GLOBO_MS=6000;
+function globo(id,x,y){var b=id&&GLOBOS[id];if(b&&Date.now()-b.t<GLOBO_MS)colaGlobos.push([b.lineas,x,y,Date.now()-b.t])}
+function partir(txt,max){var pal=txt.split(' '),l=[],cur='';
+ pal.forEach(function(w){while(w.length>max){if(cur){l.push(cur);cur=''}l.push(w.slice(0,max));w=w.slice(max)}
+  if((cur+' '+w).trim().length>max){l.push(cur);cur=w}else cur=(cur+' '+w).trim()});
+ if(cur)l.push(cur);if(l.length>4){l=l.slice(0,4);l[3]=l[3].slice(0,max-1)+'…'}return l}
+function pintarGlobos(){colaGlobos.forEach(function(b){var L=b[0],x=b[1],y=b[2],edad=b[3],lh=14,pad=7;
+ cx.save();cx.font='13px system-ui';cx.globalAlpha=edad>GLOBO_MS-600?(GLOBO_MS-edad)/600:1;
+ var w=Math.max.apply(null,L.map(function(s){return cx.measureText(s).width}))+pad*2,h=L.length*lh+pad*2-2,bx=x-w/2,by=y-h;
+ cx.shadowColor='rgba(0,0,0,.35)';cx.shadowBlur=6;cx.shadowOffsetY=2;cx.fillStyle='#fbf7ec';
+ cx.beginPath();cx.roundRect(bx,by,w,h,8);cx.fill();cx.shadowColor='transparent';
+ cx.beginPath();cx.moveTo(x-6,y-1);cx.lineTo(x,y+7);cx.lineTo(x+6,y-1);cx.fill();
+ cx.fillStyle='#1d2a26';cx.textAlign='center';cx.textBaseline='top';
+ L.forEach(function(s,i){cx.fillText(s,x,by+pad+i*lh)});cx.restore()});
+ colaGlobos=[]}
 /* entities glide toward their tile at constant speed (tiles per second), framerate independent.
    A fixed per-frame lerp made them dash and then freeze, which read as turn-based movement */
 var VEL_EN=1.4,ultT=0;
@@ -440,6 +456,8 @@ function tick(t){
   B.forEach(function(b){var q=sp(b.d[0],b.d[1]+.6);luces.push([q[0],q[1]-20*Z,90])});
   CASAS.forEach(function(c){var q=sp(c[0],c[1]);luces.push([q[0],q[1]-14*Z,48])});
   cielo();flechas()}
+ /* after the night tint, so bubbles stay readable */
+ pintarGlobos();
  requestAnimationFrame(tick)}
 /* enemigos: pasean cerca de su sitio, persiguen si te ven y te obligan a pelear si estás al lado. Ajustes: */
 var VISTA=4,PASO=800,GRACIA=5000,EXTRA_NOCHE=12,libreHasta=0;
