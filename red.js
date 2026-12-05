@@ -9,6 +9,7 @@ function rob(i){var p=PL[i];hide();
  if(Math.random()<.45){var s=Math.min(p.gold,Math.max(5,Math.floor(p.gold*.1)));p.gold-=s;g.gold+=s;g.inf+=2;say('Le robas '+s+' monedas. Tu infamia sube.')}
  else{var l=Math.min(g.gold,5);g.gold-=l;g.inf+=1;say('Te pillan. Pierdes '+l+' monedas y ganas infamia.')}
  save();hud()}
-setInterval(function(){E.forEach(function(e){if(e.k!='pl')return;
+/* short interval with a per-player chance, so simulated players do not all step together */
+setInterval(function(){E.forEach(function(e){if(e.k!='pl'||Math.random()>.3)return;
  var d=[[1,0],[-1,0],[0,1],[0,-1]][Math.floor(Math.random()*4)],x=e.x+d[0],y=e.y+d[1];
- if(x>0&&x<13&&y>0&&y<14&&(T(x,y)==0||T(x,y)==1)&&!at(x,y)&&!(x==g.x&&y==g.y)&&!(mv&&mv.tx==x&&mv.ty==y)){e.x=x;e.y=y}})},1800);
+ if(x>0&&x<13&&y>0&&y<14&&(T(x,y)==0||T(x,y)==1)&&!at(x,y)&&!(x==g.x&&y==g.y)&&!(mv&&mv.tx==x&&mv.ty==y)){e.x=x;e.y=y}})},600);

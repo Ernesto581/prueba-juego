@@ -317,8 +317,15 @@ function sprite(e,t){if(e.k=='cueva')return;
  else if(e.k=='npc'){persona(x,y,e.p.c,0,'#e8d9a0');lab(e.p.n,x,y-40*z,'#bff0ff');var k=marca(e.p.n);if(k){cx.save();cx.font='bold '+22*z+'px system-ui';cx.textAlign='center';cx.lineWidth=4;cx.lineJoin='round';cx.strokeStyle='#000';var v=y-52*z+Math.sin(t/250)*2*z;cx.strokeText(k,x,v);cx.fillStyle=k=='…'?'#bbb':'#ffd34d';cx.fillText(k,x,v);cx.restore()}}
  else if(e.k=='obj'){var r=(9+Math.sin(t/200)*3)*z;elip(x,y,r*1.4,r*.7,'#ffd34d66');poly([x,y-26*z,x+6*z,y-18*z,x,y-10*z,x-6*z,y-18*z],'#ffd34d','#7a5200');lab(MIS[e.n].pasos[Math.min(2,mis(e.n).p)][0],x,y-32*z,'#ffd34d')}
  else if(e.k=='me'){persona(x,y,'#f4f4f4',mv?t/80:0,'#e8d9a0');poly([x-5*z,y-45*z,x+5*z,y-45*z,x,y-39*z],'#ffd34d')}}
+/* entities glide toward their tile at constant speed (tiles per second), framerate independent.
+   A fixed per-frame lerp made them dash and then freeze, which read as turn-based movement */
+var VEL_EN=1.4,VEL_PL=1.1,ultT=0;
+function deslizar(e,dt){var dx=e.x-e.fx,dy=e.y-e.fy,d=Math.hypot(dx,dy);if(!d)return;
+ var v=(e.k=='en'?VEL_EN:e.k=='pl'?VEL_PL:3)*dt/1000;
+ if(d>3||d<=v){e.fx=e.x;e.fy=e.y}else{e.fx+=dx/d*v;e.fy+=dy/d*v}}
 function tick(t){
  medir(t);
+ var dt=ultT?Math.min(100,t-ultT):16;ultT=t;
  if(!cb){upd(t);if(!cb)enemigos(t)}
  /* cb tiene valor mientras hay combate: al terminar (ganando o muriendo) se centra la cámara */
  if(peleando&&!cb){libreHasta=t+GRACIA;pf.x=yo().x;pf.y=yo().y;centrar()}
@@ -351,7 +358,7 @@ function tick(t){
   var c=rp(b.x+1,b.y+1),d=rp(b.d[0],b.d[1]),a=d[0]-c[0],e=d[1]-c[1],s=sp(b.x+1,b.y+1);
   D.push({d:s[2],f:edificio,a:[s[0],s[1],b,e==1?-1:a==1?1:0,e==1?a+1:1-e]})});
  if(tg){var q=sp(tg.x,tg.y);line([q[0],q[1]-HH,q[0]+HW,q[1],q[0],q[1]+HH,q[0]-HW,q[1],q[0],q[1]-HH],'#ffd34d',2)}
- E.forEach(function(e){if(e.k=='door'||e.k=='cueva'||e.k=='casa'||e.k=='salida'||e.k=='mostr')return;if(e.fx!=null){e.fx+=(e.x-e.fx)*.15;e.fy+=(e.y-e.fy)*.15}
+ E.forEach(function(e){if(e.k=='door'||e.k=='cueva'||e.k=='casa'||e.k=='salida'||e.k=='mostr')return;if(e.fx!=null)deslizar(e,dt);
   D.push({d:sp(e.fx!=null?e.fx:e.x,e.fy!=null?e.fy:e.y)[2],e:e})});
  D.push({d:pr[0]+pr[1],e:{k:'me',fx:pf.x,fy:pf.y}});
  if(dentro&&dentro.local){var v=sp(4,1);D.push({d:v[2],f:function(){persona(v[0],v[1],dentro.ropa,0,'#e8d9a0');lab(dentro.quien,v[0],v[1]-40*Z,'#ffd34d')},a:[]})}
@@ -363,7 +370,7 @@ function tick(t){
   cielo();flechas()}
  requestAnimationFrame(tick)}
 /* enemigos: pasean cerca de su sitio, persiguen si te ven y te obligan a pelear si estás al lado. Ajustes: */
-var VISTA=4,PASO=800,GRACIA=5000,EXTRA_NOCHE=12,reloj=0,libreHasta=0;
+var VISTA=4,PASO=800,GRACIA=5000,EXTRA_NOCHE=12,libreHasta=0;
 function pueblo(x,y){return x<=15&&y<=17}
 function lejos(a,b){return Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))}
 /* night enemies spawn once per night; the flag stops a retry every frame when none could be placed */
@@ -378,25 +385,33 @@ function enemigos(t){if(dentro||ov())return;
  /* al lado (y sin una pared en la esquina): a pelear */
  if(libre&&!mv){var a=E.find(function(e){return e.k=='en'&&lejos(e,g)<=1&&(e.x==g.x||e.y==g.y||ok(e.x,g.y)||ok(g.x,e.y))});
   if(a){parar();libreHasta=t+GRACIA;tickEn();if(g.en>=10)g.t=Date.now();g.en=Math.max(0,g.en-2);save();say('¡Te atacan!');fight(a);return}}
- if(t-reloj<PASO)return;reloj=t;
  E.forEach(function(e){if(e.k!='en')return;
   if(e.fx==null){e.fx=e.x;e.fy=e.y}
   if(!e.casa)e.casa={x:e.x,y:e.y};
+  /* each enemy keeps its own clock so they never all step on the same frame */
+  if(e.nt==null)e.nt=t+Math.random()*PASO;
+  if(t<e.nt)return;
+  e.nt=t+PASO*(.7+Math.random()*.6);
   var caza=libre&&lejos(e,g)<=VISTA,nx,ny;
   if(caza){nx=e.x+Math.sign(g.x-e.x);ny=e.y+Math.sign(g.y-e.y)}
   else{if(Math.random()>.35)return;nx=e.x+(Math.random()*3|0)-1;ny=e.y+(Math.random()*3|0)-1;if(lejos({x:nx,y:ny},e.casa)>3)return}
   if((nx==e.x&&ny==e.y)||pueblo(nx,ny)||!ok(nx,ny)||at(nx,ny)||(nx==g.x&&ny==g.y)||(mv&&nx==mv.tx&&ny==mv.ty))return;
   if(nx!=e.x&&ny!=e.y&&(!ok(nx,e.y)||!ok(e.x,ny)))return;
   e.x=nx;e.y=ny})}
+var sobra=0;
 function upd(t){
  /* teletransporte (muerte, cambio de zona...): si la posición salta sin caminar, se centra la cámara */
  if(!mv&&Math.hypot(yo().x-pf.x,yo().y-pf.y)>1.5){P=[];tg=null;pf.x=yo().x;pf.y=yo().y;centrar()}
  if(!mv&&P.length&&!ov()){var n=P[0],e=at(n[0],n[1]);
   if(e&&P.length==1){P=[];tg=null;inter(e)}
   else if(e&&!persona_(e)){P=[];tg=null}
-  else{P.shift();mv={tx:n[0],ty:n[1],sx:yo().x,sy:yo().y,t0:t,d:(n[0]!=yo().x&&n[1]!=yo().y)?1.41:1}}}
+  else{P.shift();mv={tx:n[0],ty:n[1],sx:yo().x,sy:yo().y,t0:t-sobra,d:(n[0]!=yo().x&&n[1]!=yo().y)?1.41:1}}}
+ sobra=0;
  if(mv){var k=(t-mv.t0)/(150*mv.d);
-  if(k>=1){yo().x=mv.tx;yo().y=mv.ty;pf.x=yo().x;pf.y=yo().y;mv=null;if(!P.length){tg=null;if(!dentro)save()}}
+  /* on arrival the next tile starts in this same frame, carrying the leftover time, so walking never pauses between tiles */
+  if(k>=1){var fin=mv.t0+150*mv.d;yo().x=mv.tx;yo().y=mv.ty;pf.x=yo().x;pf.y=yo().y;mv=null;
+   if(P.length&&!ov()){sobra=Math.min(100,t-fin);return upd(t)}
+   if(!P.length){tg=null;if(!dentro)save()}}
   else{pf.x=mv.sx+(mv.tx-mv.sx)*k;pf.y=mv.sy+(mv.ty-mv.sy)*k}}
  else{pf.x=yo().x;pf.y=yo().y}}
 /* camino más corto (A*): la diagonal cuesta 1.414 y, a igual largo, gana el que va más pegado a la línea recta */
