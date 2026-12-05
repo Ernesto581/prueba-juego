@@ -3,8 +3,13 @@
    dungeon() es opcional (entrada de la cueva).
    Usa funciones de otros archivos: bld(), plm(), fight(), cofre(), cana(), useEn(), say(), show(). */
 
-var N=48,TW=60,TH=30,Z=1.35,rot=0,W,H,HW,HH,cv=$('c'),cx=cv.getContext('2d'),DPR=window.devicePixelRatio||1;
+/* DPR is capped at 2 (phones report 3, which means 9x the pixels to fill) and drops to 1 if frames are slow */
+var N=48,TW=60,TH=30,Z=1.35,rot=0,W,H,HW,HH,cv=$('c'),cx=cv.getContext('2d',{alpha:false}),DPR=Math.min(2,window.devicePixelRatio||1);
 function rs(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0)}
+var fps={t:0,n:0,lento:0};
+function medir(t){if(!fps.t){fps.t=t;return}fps.n++;
+ if(t-fps.t>=2000){var ms=(t-fps.t)/fps.n;fps.t=t;fps.n=0;
+  if(ms>24&&DPR>1){if(++fps.lento>=2){DPR=1;rs()}}else fps.lento=0}}
 addEventListener('resize',rs);rs();
 function mk(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 var R=mk(2026);
@@ -16,7 +21,17 @@ function persona_(e){return e.k=='pl'||e.k=='npc'||e.k=='obj'}
 function solido(x,y){return E.some(function(e){return e.x==x&&e.y==y&&!persona_(e)})}
 /* yo(): posición del jugador. Afuera es g (se guarda); dentro de una casa es aparte */
 function yo(){return dentro?dentro.yo:g}
-function ok(x,y){var t=T(x,y);return(t==0||t==1||t==6||t==7||t==8||t==12)&&!solido(x,y)}
+function pisable(t){return t==0||t==1||t==6||t==7||t==8||t==12}
+function ok(x,y){return pisable(T(x,y))&&!solido(x,y)}
+/* tiles reachable from the town on foot, computed once after gen() so spawn() needs no pathfinding */
+var ALC=null;
+function alcance(sx,sy){var a=new Uint8Array(N*N),q=[sy*N+sx];a[q[0]]=1;
+ while(q.length){var id=q.pop(),x=id%N,y=(id/N)|0;
+  for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++){var nx=x+dx,ny=y+dy,n=ny*N+nx;
+   if((!dx&&!dy)||nx<0||ny<0||nx>=N||ny>=N||a[n]||!pisable(M[n]))continue;
+   if(dx&&dy&&(!pisable(T(x+dx,y))||!pisable(T(x,y+dy))))continue;
+   a[n]=1;q.push(n)}}
+ return a}
 /* Terreno: 0 hierba, 1 calle, 2 agua, 3 palma, 4 casa, 5 puerta, 6 arena, 7 plaza, 8 cañaveral, 9 roca, 10 boca de cueva, 11 fuente */
 var CASAS=[[1,1,'#7fb8d8'],[2,1,'#f3e2b0'],[5,1,'#e89a6a'],[12,3,'#9fd0a0'],[13,3,'#9fd0a0'],[1,4,'#f2d46f'],[1,9,'#e8a0b4'],[1,10,'#e8a0b4'],[9,12,'#7fb8d8'],[10,12,'#7fb8d8'],[12,12,'#f3e2b0'],[2,13,'#e89a6a'],[3,13,'#e89a6a'],[12,8,'#c9a8e0'],[13,8,'#c9a8e0']];
 var NPC=[
@@ -51,13 +66,14 @@ function gen(){
  NPC.forEach(function(p){set(p.x,p.y,p.x<17?7:6);E.push({k:'npc',x:p.x,y:p.y,p:p,q:0})});
  /* una partida guardada no puede quedar dentro de algo sólido */
  if(!ok(g.x,g.y)){g.x=7;g.y=7}
+ ALC=alcance(7,7);
  for(var i=0;i<14;i++)spawn('en');for(i=0;i<11;i++)spawn('ch');for(i=0;i<11;i++)spawn('re')}
 function spawn(k){
  /* dentro de una casa el mapa es otro: se reintenta luego para no perder la reaparición */
  if(dentro){setTimeout(function(){spawn(k)},5000);return}
 for(var i=0;i<300;i++){
  var x=Math.floor(Math.random()*N),y=Math.floor(Math.random()*N),tt=T(x,y);
- if((tt==0||tt==8)&&!(x<=15&&y<=17)&&!at(x,y)&&!(x==g.x&&y==g.y)&&bfs(7,7,x,y)){var d=Math.hypot(x-7,y-7);E.push({k:k,x:x,y:y,t:d<18?0:d<30?1:2});return}}}
+ if((tt==0||tt==8)&&!(x<=15&&y<=17)&&!at(x,y)&&!(x==g.x&&y==g.y)&&ALC[y*N+x]){var d=Math.hypot(x-7,y-7);E.push({k:k,x:x,y:y,t:d<18?0:d<30?1:2});return}}}
 /* Interiores: cada casa y local tiene su mapa. 12 piso, 14 mesa, 15 cama, 16 estante, 17 estera de salida,
    18 sillón, 19 maceta, 20 radio, 21 fogón, 22 mostrador, 23 barril, 24 detrás del mostrador, 25 caja fuerte, 26 sacos */
 var dentro=null;
@@ -141,7 +157,7 @@ function cielo(){var n=oscuro();if(!n)return;
  cx.fillStyle='rgba(255,120,40,'+.18*ocaso+')';cx.fillRect(0,0,W,H);
  cx.fillStyle='rgba(8,14,60,'+.58*n+')';cx.fillRect(0,0,W,H);
  cx.globalCompositeOperation='lighter';
- luces.forEach(function(l){var r=l[2]*Z,g0=cx.createRadialGradient(l[0],l[1],0,l[0],l[1],r);
+ luces.forEach(function(l){var r=l[2]*Z;if(l[0]+r<0||l[0]-r>W||l[1]+r<0||l[1]-r>H)return;var g0=cx.createRadialGradient(l[0],l[1],0,l[0],l[1],r);
   g0.addColorStop(0,'rgba(255,180,80,'+.4*n+')');g0.addColorStop(1,'rgba(255,180,80,0)');cx.fillStyle=g0;cx.fillRect(l[0]-r,l[1]-r,2*r,2*r)});
  cx.globalCompositeOperation='source-over'}
 function mueble(sx,sy,tt){var z=Z;
@@ -302,6 +318,7 @@ function sprite(e,t){if(e.k=='cueva')return;
  else if(e.k=='obj'){var r=(9+Math.sin(t/200)*3)*z;elip(x,y,r*1.4,r*.7,'#ffd34d66');poly([x,y-26*z,x+6*z,y-18*z,x,y-10*z,x-6*z,y-18*z],'#ffd34d','#7a5200');lab(MIS[e.n].pasos[Math.min(2,mis(e.n).p)][0],x,y-32*z,'#ffd34d')}
  else if(e.k=='me'){persona(x,y,'#f4f4f4',mv?t/80:0,'#e8d9a0');poly([x-5*z,y-45*z,x+5*z,y-45*z,x,y-39*z],'#ffd34d')}}
 function tick(t){
+ medir(t);
  if(!cb){upd(t);if(!cb)enemigos(t)}
  /* cb tiene valor mientras hay combate: al terminar (ganando o muriendo) se centra la cámara */
  if(peleando&&!cb){libreHasta=t+GRACIA;pf.x=yo().x;pf.y=yo().y;centrar()}
@@ -349,10 +366,12 @@ function tick(t){
 var VISTA=4,PASO=800,GRACIA=5000,EXTRA_NOCHE=12,reloj=0,libreHasta=0;
 function pueblo(x,y){return x<=15&&y<=17}
 function lejos(a,b){return Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))}
-function nocturnos(){var hay_=E.filter(function(e){return e.noche});
- if(oscuro()>.5){if(!hay_.length)for(var i=0;i<EXTRA_NOCHE;i++){var n=E.length;spawn('en');
-   if(E.length>n){if(lejos(E[n],g)<=VISTA+2)E.pop();else E[n].noche=1}}}
- else if(!oscuro())hay_.forEach(function(e){E.splice(E.indexOf(e),1)})}
+/* night enemies spawn once per night; the flag stops a retry every frame when none could be placed */
+var nocheLista=false;
+function nocturnos(){var o=oscuro();
+ if(o>.5){if(!nocheLista){nocheLista=true;for(var i=0;i<EXTRA_NOCHE;i++){var n=E.length;spawn('en');
+   if(E.length>n){if(lejos(E[n],g)<=VISTA+2)E.pop();else E[n].noche=1}}}}
+ else if(!o){nocheLista=false;for(var j=E.length-1;j>=0;j--)if(E[j].noche)E.splice(j,1)}}
 function enemigos(t){if(dentro||ov())return;
  nocturnos();
  var libre=t>libreHasta&&!pueblo(g.x,g.y);
@@ -381,11 +400,17 @@ function upd(t){
   else{pf.x=mv.sx+(mv.tx-mv.sx)*k;pf.y=mv.sy+(mv.ty-mv.sy)*k}}
  else{pf.x=yo().x;pf.y=yo().y}}
 /* camino más corto (A*): la diagonal cuesta 1.414 y, a igual largo, gana el que va más pegado a la línea recta */
+/* open list is a binary heap and solid entities are indexed once per call (was a linear scan per node) */
 function bfs(sx,sy,gx,gy){var k=function(x,y){return y*N+x},ini=k(sx,sy),fin=k(gx,gy),pv={},co={},hecho={},lx=gx-sx,ly=gy-sy,l=Math.hypot(lx,ly)||1;
+ var sol=new Uint8Array(N*N);E.forEach(function(e){if(!persona_(e)&&e.x>=0&&e.y>=0&&e.x<N&&e.y<N)sol[e.y*N+e.x]=1});
+ function ok(x,y){return pisable(T(x,y))&&!sol[y*N+x]}
  function h(x,y){var a=Math.abs(gx-x),b=Math.abs(gy-y);return Math.max(a,b)+.414*Math.min(a,b)}
- var ab=[[h(sx,sy),sx,sy]];co[ini]=0;
- while(ab.length){var m=0;for(var i=1;i<ab.length;i++)if(ab[i][0]<ab[m][0])m=i;
-  var c=ab[m];ab[m]=ab[ab.length-1];ab.pop();var x=c[1],y=c[2],id=k(x,y);
+ var ab=[];
+ function meter(n){ab.push(n);var i=ab.length-1;while(i>0){var p=(i-1)>>1;if(ab[p][0]<=ab[i][0])break;var s=ab[p];ab[p]=ab[i];ab[i]=s;i=p}}
+ function sacar(){var top=ab[0],u=ab.pop();if(ab.length){ab[0]=u;var i=0;for(;;){var a=2*i+1,b=a+1,m=i;
+  if(a<ab.length&&ab[a][0]<ab[m][0])m=a;if(b<ab.length&&ab[b][0]<ab[m][0])m=b;if(m==i)break;var s=ab[m];ab[m]=ab[i];ab[i]=s;i=m}}return top}
+ meter([h(sx,sy),sx,sy]);co[ini]=0;
+ while(ab.length){var c=sacar(),x=c[1],y=c[2],id=k(x,y);
   if(hecho[id])continue;hecho[id]=1;
   if(id==fin){var p=[];while(id!=ini){p.unshift([id%N,Math.floor(id/N)]);id=pv[id]}return p}
   for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++){
@@ -394,7 +419,7 @@ function bfs(sx,sy,gx,gy){var k=function(x,y){return y*N+x},ini=k(sx,sy),fin=k(g
    if(n!=fin&&!ok(nx,ny))continue;
    if(dx&&dy&&(!ok(x+dx,y)||!ok(x,y+dy)))continue;
    var v=co[k(x,y)]+(dx&&dy?1.414:1)+.001*Math.abs((nx-sx)*ly-(ny-sy)*lx)/l;
-   if(co[n]===undefined||v<co[n]){co[n]=v;pv[n]=k(x,y);ab.push([v+h(nx,ny),nx,ny])}}}
+   if(co[n]===undefined||v<co[n]){co[n]=v;pv[n]=k(x,y);meter([v+h(nx,ny),nx,ny])}}}
  return null}
 function go(t){var sx=mv?mv.tx:yo().x,sy=mv?mv.ty:yo().y;
  if(t.k=='g'&&!ok(t.x,t.y)){say('Por ahí no se puede pasar.');return}

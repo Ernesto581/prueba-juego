@@ -22,10 +22,11 @@ h3{font-size:17px;margin-bottom:6px}.s{font-size:12px;opacity:.75}
 <canvas id="c"></canvas><div id="hud"></div><div id="msg"><span></span></div>
 <div id="bar"><button onclick="rt(-1)">&#10226;</button><button onclick="zm(-.2)">&minus;</button><button onclick="zm(.2)">+</button><button onclick="rt(1)">&#10227;</button><button onclick="bag()">Mochila</button></div>
 <div id="ov"><div id="bx"></div></div>
-<script src="nucleo.js"></script>
-<script src="combate.js"></script>
-<script src="red.js"></script>
-<script src="mundo.js"></script>
+<!-- bump ?v= on every release so browsers drop cached scripts -->
+<script src="nucleo.js?v=2"></script>
+<script src="combate.js?v=2"></script>
+<script src="red.js?v=2"></script>
+<script src="mundo.js?v=2"></script>
 <script>
 load();gen();pf.x=g.x;pf.y=g.y;hud();
 if(!g.seen){g.seen=1;save();help()}

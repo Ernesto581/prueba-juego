@@ -238,7 +238,8 @@ function pickEnemy(m){
  var list=[];
  for(var k in INT){
   if(k=='heavy2')continue;
-  var baseW=INT[k].w*(k=='flee'&&hp<.25?1:0);
+  /* flee and poison are opt-in through tags below; every other intent keeps its base weight */
+  var baseW=(k=='flee'||k=='poison')?0:INT[k].w;
   list.push([k,baseW]);
  }
  var setW=function(key,val){var item=list.find(function(x){return x[0]==key});if(item)item[1]=val};
@@ -282,7 +283,10 @@ function curTarget(c){
 function wt(){var w=wk();return w=='hacha'?'fuego':w=='garrote'?'aturdido':'corte'}
 function dmgPrev(mult){return Math.round(pAtk()*mult)}
 function cbar(cur,max,col){cur=Math.max(0,cur);return '<div class=bar><i style="width:'+Math.max(0,Math.min(100,cur/max*100))+'%;background:'+col+'"></i></div>'}
-function removeE(e){var i=E.indexOf(e);if(i>=0)E.splice(i,1)}
+/* enemies, chests and cane respawn somewhere else after a while (night enemies do not) */
+var RESPAWN=60000;
+function removeE(e){var i=E.indexOf(e);if(i<0)return;E.splice(i,1);
+ if((e.k=='en'&&!e.noche)||e.k=='ch'||e.k=='re')setTimeout(function(){spawn(e.k)},RESPAWN)}
 function mkEnemy(e){var T0=ET[e.t]||ET[0];
  return{T:T0,e:e,eh:T0.hp,emax:T0.hp,n:0,ch:0,pos:3,posmax:3,roto:0,guard:0,est:[],int:'atk',fled:0}}
 
@@ -335,7 +339,7 @@ function actionBtns(){
  if(!en)return '<button onclick="endWin()">Continuar</button>';
  function B(t,k){return '<button onclick="act(\''+k+'\')">'+t+'</button>'}
  b+=B('Golpe ~'+dmgPrev(w.gd),'golpe');
- b+=B('Machetazo ~'+dmgPrev(w.mm)+' ('+w.mc+')','machetazo');
+ b+=B('Machetazo ~'+dmgPrev(w.mm*(HT('machete')?1.25:1))+' ('+aCost('machetazo')+')','machetazo');
  b+=B('Curar ~'+Math.round(heal()*(HT('sanador')?1.5:1)),'curar');
  b+=B('Defender (+3)','defender');
  if(g.lv>=3)b+=B('Tajo ~'+dmgPrev(1.5),'tajo');
