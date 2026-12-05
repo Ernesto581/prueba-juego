@@ -128,13 +128,23 @@ function robarA(id){
   else{g.gold=Math.max(0,g.gold-d.amount);baseGold=Math.max(0,baseGold-d.amount);say('Te pillan. Pierdes '+d.amount+' monedas y ganas infamia.')}
   g.inf=d.inf;save();hud()})}
 function saludarA(id){if(canal&&online)canal.send({type:'broadcast',event:'saludo',payload:{to:id,from:yoId}})}
+/* the realtime socket must carry the user's JWT before joining: without it the private channel sees an anonymous
+   client and rejects it ("Unauthorized: You do not have permissions to read from this Channel topic: pueblo") */
 function unirse(){
+ sb.auth.getSession().then(function(r){var s=r.data.session;if(!s)return;
+  return Promise.resolve(sb.realtime.setAuth(s.access_token)).then(conectarCanal)})}
+function conectarCanal(){
+ if(canal)sb.removeChannel(canal);
  canal=sb.channel('pueblo',{config:{private:true,presence:{key:yoId},broadcast:{self:false}}});
  canal.on('presence',{event:'sync'},sincronizar)
  .on('broadcast',{event:'saludo'},function(m){var p=m.payload||{};if(p.to!=yoId)return;var q=perfiles[p.from];say((q?q.n:'Alguien')+' te saluda: ¡Quiubo, asere!')})
  .subscribe(function(st){
   if(st=='SUBSCRIBED'){online=true;ultimoTrack='';reportar();hud()}
-  else if(st=='CLOSED'||st=='CHANNEL_ERROR'||st=='TIMED_OUT'){online=false;hud()}})}
+  else if(st=='CHANNEL_ERROR'||st=='TIMED_OUT'){online=false;hud();console.warn('Canal del pueblo:',st);
+   /* retry with a fresh token after a short pause */
+   clearTimeout(tReintento);tReintento=setTimeout(unirse,5000)}
+  else if(st=='CLOSED'){online=false;hud()}})}
+var tReintento=0;
 function reportar(){if(!canal||!online)return;
  var s={x:g.x,y:g.y,in:dentro?1:0},k=JSON.stringify(s);
  if(k!=ultimoTrack){ultimoTrack=k;canal.track(s)}}
